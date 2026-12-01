@@ -32,3 +32,5 @@ Two timing facts that each cost a test more than once:
 
 
 **Break effects.** `GSPropDef.material` (glass, wood, metal, stone, plastic; default wood) says what the prop is made of. A game wires the splinters, shards and sound once: `damage.broken.connect(func(prop, at, _by): fx_break.burst(prop.def.material, at))` with a `GSFxBreak` from GameSpice FX. GameSpice Props does not depend on GameSpice FX.
+
+**Breakable panes.** `GSPropPanes` turns a map's glass boxes into panes and answers blasts and impacts. For impacts every tick, keep a `GSPropPaneImpacts`: note the bodies and walkers at the end of a tick (`begin`, `note_body`, `note_walker`), place the walkers at the next tick (`place_walker`), then `sweep(panes)`, which returns the hit count and fills `hit_nodes` and `hit_damage`. Call `invalidate` when the pane set changes. Pane boxes are read once per pane set, and only movers that were faster than the impact speed are swept, so a quiet tick costs nothing. The pane x mover test runs in GameSpice Sim's `GSSimPaneSweep` when it is loaded and `native_enabled` is on. `sweep_script` is the specification and the fallback, and the props self-test compares the two.

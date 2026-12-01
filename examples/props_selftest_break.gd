@@ -655,6 +655,102 @@ func _test_panes() -> void:
 	_done()
 
 
+func _test_pane_sweep() -> void:
+	_section("pane impacts kept between ticks")
+
+	var map := Node3D.new()
+	_world.add_child(map)
+	var _pane := _pane_box(map, 3, Vector3(0, 0, 0), Vector3(4, 4, 0.1), &"glass")
+	var panes := GSPropPanes.index_map(map, &"pg_box",
+		func(n: Node) -> StringName: return n.get_meta(&"mat"),
+		func(m: StringName) -> float: return 20.0 if m == &"glass" else 0.0)
+
+	var body := RigidBody3D.new()
+	body.mass = 2.0
+	body.add_child(_unit_shape())
+	_world.add_child(body)
+	body.global_position = Vector3(0, 0, 0.5)
+	var slow_body := RigidBody3D.new()
+	slow_body.add_child(_unit_shape())
+	_world.add_child(slow_body)
+	slow_body.global_position = Vector3(0, 0, 0.5)
+
+	var impacts := GSPropPaneImpacts.new()
+	impacts.native_verify = true
+	impacts.begin()
+	body.linear_velocity = Vector3(0, 0, -10.0)
+	slow_body.linear_velocity = Vector3(0, 0, -2.0)
+	impacts.note_body(body)
+	impacts.note_body(slow_body)
+	impacts.note_walker(&"w7", Vector3(0, 0, -8.0))
+	impacts.note_walker(&"w8", Vector3(0, 0, -1.0))
+	_check(impacts.any_fast(), "fast movers are kept for the next tick")
+	impacts.place_walker(&"w7", Vector3(0, 0, 0.3))
+	impacts.place_walker(&"w8", Vector3(0, 0, 0.3))
+	var got := impacts.sweep(panes)
+	var want := GSPropPanes.impact_hits(panes, [[1, body], [2, slow_body]], [[7, Vector3(0, 0, 0.3)], [8, Vector3(0, 0, 0.3)]],
+		{1: Vector3(0, 0, -10.0), 2: Vector3(0, 0, -2.0), 7: Vector3(0, 0, -8.0), 8: Vector3(0, 0, -1.0)})
+	_check(got == 2 and got == want.size(), "the same panes as impact_hits", "%d vs %d" % [got, want.size()])
+	var same := got == want.size()
+	for i in mini(got, want.size()):
+		same = same and impacts.hit_nodes[i] == want[i][0] and is_equal_approx(impacts.hit_damage[i], float(want[i][1]))
+	_check(same, "for the same damage, in the same order")
+	_check(impacts.native_mismatches == 0, "the native sweep agrees with the script", str(impacts.native_mismatches))
+
+	impacts.begin()
+	impacts.note_body(slow_body)
+	impacts.note_walker(&"w8", Vector3(0, 0, -1.0))
+	_check(not impacts.any_fast() and impacts.sweep(panes) == 0, "slow movers are never swept")
+
+	_parity_native_sweep()
+
+	body.queue_free()
+	slow_body.queue_free()
+	map.queue_free()
+	_done()
+
+
+## Native and script sweeps on seeded random panes and movers, pane faces exactly on the edge included.
+func _parity_native_sweep() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261201
+	var pp := PackedVector3Array()
+	var ps := PackedVector3Array()
+	var pn := PackedVector3Array()
+	for i in 40:
+		var at := Vector3(rng.randf_range(-6, 6), rng.randf_range(-2, 2), rng.randf_range(-6, 6))
+		var size := Vector3(rng.randf_range(0.05, 4), rng.randf_range(0.05, 4), rng.randf_range(0.05, 4))
+		var _a := pp.push_back(at)
+		var _b := ps.push_back(size)
+		var _c := pn.push_back(Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized())
+	var mp := PackedVector3Array()
+	var mv := PackedVector3Array()
+	var mg := PackedFloat32Array()
+	var mk := PackedByteArray()
+	for i in 300:
+		var kind := i % 3 == 0
+		var at := Vector3(rng.randf_range(-8, 8), rng.randf_range(-3, 3), rng.randf_range(-8, 8))
+		var grow := rng.randf_range(0.5, 1.5)
+		if i % 7 == 0:
+			var p := i % pp.size()
+			at = pp[p] - Vector3.ONE * grow
+			if kind:
+				at = pp[p] - Vector3.ONE * GSPropPaneImpacts.WALKER_GROW - Vector3.UP * GSPropPaneImpacts.FEET_UP
+		var _a := mp.push_back(at)
+		var _b := mv.push_back(Vector3(rng.randf_range(-12, 12), rng.randf_range(-12, 12), rng.randf_range(-12, 12)))
+		var _c := mg.push_back(grow)
+		var _d := mk.push_back(GSPropPaneImpacts.KIND_WALKER if kind else GSPropPaneImpacts.KIND_BODY)
+	var b := GSPropPaneImpacts.sweep_script(pp, ps, pn, mp, mv, mg, mk)
+	if not ClassDB.class_exists(GSPropPaneImpacts.NATIVE):
+		print("    native pane sweep not checked (GameSpice Sim not loaded); the script sweep alone")
+		_check(b.size() > 0, "the script sweep finds strikes among random panes and movers", str(b.size()))
+		return
+	var native: Object = ClassDB.instantiate(GSPropPaneImpacts.NATIVE)
+	native.call(&"set_panes", pp, ps, pn)
+	var a: PackedInt32Array = native.call(&"sweep", mp, mv, mg, mk)
+	_check(a == b and b.size() > 0, "native and script sweeps give the same pairs", "%d vs %d" % [a.size(), b.size()])
+
+
 func _pane_box(parent: Node3D, index: int, at: Vector3, size: Vector3, material: StringName) -> StaticBody3D:
 	var b := StaticBody3D.new()
 	var s := CollisionShape3D.new()

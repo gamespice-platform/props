@@ -20,5 +20,6 @@ extends RefCounted
 # 7: core/: GSPropModel (a model file as a body's picture, hull and mass) and GSPropFolder
 #    (a folder of .glb/.gltf files, with optional JSON sidecars, becomes catalogue props).
 # 8: tools/: GSToolView (the first-person model of a held tool or toy, joins gs_view_model).
-const LEVEL := 8
+# 9: runtime/: GSPropPaneImpacts (pane impacts kept between ticks; native GSSimPaneSweep when loaded).
+const LEVEL := 9
 const OLDEST := 1
