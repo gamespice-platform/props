@@ -66,6 +66,10 @@ Passing the undo depth means the oldest can no longer be undone. It does not mea
 
 `removed` is emitted **before** the node is freed, so a listener holding a reference (a gun with the prop in hand, a netcode replicating it) can let go while it still exists.
 
+## `all_props()` copies; `live_props()` does not
+
+`all_props()` returns a new array every call, so a caller can sort it or remove props while walking it. A walk that runs every tick or every frame (buoyancy, pane impacts, splashes) uses `live_props()`: the same props as one shared read-only array, rebuilt only after a spawn, a removal or a prop's node leaving the tree. Removing props while walking it is safe, because the rebuild makes a new array. Editing it errors.
+
 ## Props wired to props
 
 `GSPropIO` is a link table beside the spawner. A prop declares what it says and hears in its definition's meta (`"outputs": ["pressed"]`, `"inputs": ["open", "close", "toggle"]`), `link(from, output, to, input)` wires one to the other, and `fire(from, output, value)` delivers to every wired input as `input_received`.

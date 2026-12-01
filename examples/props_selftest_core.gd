@@ -124,8 +124,30 @@ func _test_spawning() -> void:
 	_check(spawner.prop_for_node(collider) == crate,
 		"and so does one of its children")
 
+	_test_live_props(spawner, crate, safe)
+
 	spawner.queue_free()
 	_done()
+
+
+## [method GSPropSpawner.live_props]: the live props without a copy, and stale after every change
+## that would have changed [method GSPropSpawner.all_props].
+func _test_live_props(spawner: GSPropSpawner, crate: GSPropInstance, safe: GSPropInstance) -> void:
+	var live := spawner.live_props()
+	_check(live.size() == spawner.all_props().size(), "live_props lists what all_props does",
+		"%d vs %d" % [live.size(), spawner.all_props().size()])
+	_check(is_same(live, spawner.live_props()), "and is the same array until something changes")
+	_check(live.is_read_only(), "and is read-only")
+	var before := live.size()
+	_check(spawner.remove(crate.instance_id), "a prop is removed")
+	var after := spawner.live_props()
+	_check(after.size() == before - 1 and not after.has(crate), "and leaves live_props",
+		"%d of %d" % [after.size(), before])
+	_check(live.size() == before, "while the list a caller was walking is untouched")
+	# Freed by something other than the spawner: the node leaving the tree makes the list stale.
+	if safe != null:
+		safe.node.free()
+		_check(not spawner.live_props().has(safe), "a prop whose node was freed elsewhere leaves it too")
 
 
 ## The same spawner, into a 2D world. Only the placement differs; the wrong dimension through

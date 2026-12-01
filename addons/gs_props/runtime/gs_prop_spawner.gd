@@ -70,7 +70,9 @@ const REASON_ADMIN := &"admin"
 @export var authoritative: bool = false
 
 ## Instance id -> GSPropInstance.
-var _props: Dictionary = {}
+var _props: Dictionary[int, GSPropInstance] = {}
+
+var _live: RefCounted = preload("gs_prop_live_list.gd").new()
 
 ## Player id -> Array[int] of every instance id they own, newest last.
 ##
@@ -296,6 +298,7 @@ func _adopt(def: GSPropDef, body: Node, player_id: StringName) -> GSPropInstance
 	instance.spawned_at = _now
 
 	_props[instance.instance_id] = instance
+	_live.watch(body)
 
 	if not _by_player.has(player_id):
 		_by_player[player_id] = []
@@ -504,6 +507,7 @@ func remove(instance_id: int, reason: StringName = REASON_PLAYER) -> bool:
 	var instance: GSPropInstance = found
 
 	_props.erase(instance_id)
+	_live.mark_stale()
 
 	if _by_player.has(instance.owner_id):
 		(_by_player[instance.owner_id] as Array).erase(instance_id)
@@ -726,6 +730,12 @@ func all_props() -> Array[GSPropInstance]:
 			out.append(prop)
 
 	return out
+
+
+## The same props as [method all_props] without the copy, for per-tick and per-frame walks: one shared read-only array
+## (gs_prop_live_list.gd), rebuilt only after a change. Removing props while walking it is safe; editing it errors.
+func live_props() -> Array[GSPropInstance]:
+	return _live.of(_props)
 
 
 func props_of(player_id: StringName) -> Array[GSPropInstance]:

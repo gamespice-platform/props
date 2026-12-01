@@ -21,5 +21,6 @@ extends RefCounted
 #    (a folder of .glb/.gltf files, with optional JSON sidecars, becomes catalogue props).
 # 8: tools/: GSToolView (the first-person model of a held tool or toy, joins gs_view_model).
 # 9: runtime/: GSPropPaneImpacts (pane impacts kept between ticks; native GSSimPaneSweep when loaded).
-const LEVEL := 9
+# 10: GSPropSpawner.live_props (the live props as one shared read-only array, rebuilt on change).
+const LEVEL := 10
 const OLDEST := 1
