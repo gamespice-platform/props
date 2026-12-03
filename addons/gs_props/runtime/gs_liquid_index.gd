@@ -90,6 +90,8 @@ func _build_cells() -> void:
 		for x: int in range(floori((box.position.x - margin) / cell), floori((box.end.x + margin) / cell) + 1):
 			for z: int in range(floori((box.position.z - margin) / cell), floori((box.end.z + margin) / cell) + 1):
 				var key := Vector2i(x, z)
-				var list: PackedInt32Array = _cells.get(key, _none)
+				# A new cell gets its own array: a packed array inside a Variant is shared, so appending to a shared
+				# default would grow every cell (and [member _none]) at once.
+				var list: PackedInt32Array = _cells[key] if _cells.has(key) else PackedInt32Array()
 				var _added := list.append(i)
 				_cells[key] = list

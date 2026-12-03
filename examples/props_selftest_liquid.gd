@@ -38,6 +38,10 @@ func _test_liquid_index() -> void:
 		if GSPropBuoyancy.near_liquid_in(at, index) != GSPropBuoyancy.near_liquid(at, many):
 			mismatches += 1
 	_check(mismatches == 0 and hits > 100, "the index finds the same first liquid as the walk, for 4000 seeded points", "%d mismatches, %d hits" % [mismatches, hits])
+	var crowded := 0
+	for n: int in 50:
+		crowded = maxi(crowded, index.candidates(Vector3(rng.randf_range(-200.0, 200.0), 0.0, rng.randf_range(-200.0, 200.0))).size())
+	_check(index.candidates(Vector3(5000, 0, 5000)).is_empty() and crowded < 40, "a cell holds only the boxes near it", "far %d, most %d" % [index.candidates(Vector3(5000, 0, 5000)).size(), crowded])
 	var few := GSLiquidIndex.new(liquids, 2.0)
 	_check(few.first_near(Vector3(0, -1, 0), 2.0) == 0 and few.first_near(Vector3(0, 9, 0), 2.0) == -1, "a short list is walked directly")
 
