@@ -24,5 +24,7 @@ extends RefCounted
 # 10: GSPropSpawner.live_props (the live props as one shared read-only array, rebuilt on change).
 # 11: GSPropSpawner.live_count_of (live props of one def, counted once per change).
 # 12: GSLiquidIndex (liquid boxes on a grid); GSPropBuoyancy.apply_indexed, near_liquid_in.
-const LEVEL := 12
+# 13: GSPropBodyBox.reuse_toys (a rebuild moves the loose toys home instead of making new ones);
+#    GSPropBody.can_reset_home, reset_home.
+const LEVEL := 13
 const OLDEST := 1

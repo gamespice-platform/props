@@ -20,10 +20,22 @@ const MODEL_DIR := "res://addons/gs_props/toys/models/"
 ## A plain matte material. Cached per colour, so eighteen toys of six colours make six.
 static var _materials: Dictionary = {}
 
+## The painted meshes, per shape and colours: a field of beach balls shares one mesh, and a new
+## round's toys paint nothing (painting walks every vertex in script, a third of a toy's build).
+static var _painted: Dictionary = {}
 
-## Drops the shared materials so a headless run exits with none alive; they are rebuilt on use.
+
+## Drops the shared materials and meshes so a headless run exits with none alive; they are rebuilt on use.
 static func clear_cache() -> void:
 	_materials.clear()
+	_painted.clear()
+
+
+static func _colours_key(colours: Array) -> String:
+	var key := ""
+	for c: Color in colours:
+		key += c.to_html() + ","
+	return key
 
 
 static func material(colour: Color, rough: float = 0.75, emit: float = 0.0) -> StandardMaterial3D:
@@ -155,8 +167,19 @@ static func torus(inner: float, outer: float) -> TorusMesh:
 
 ## A sphere painted in [param colours] by longitude, one segment each in turn: a beach ball.
 ## [param patches] instead paints the second colour round twelve evenly spread points and the
-## first everywhere else: a football's patches. Vertex colours, one material.
+## first everywhere else: a football's patches. Vertex colours, one material. Shared: cached
+## per radius, colours and [param patches], so it is never to be edited.
 static func painted_sphere(radius: float, colours: Array, patches: bool = false) -> ArrayMesh:
+	var key := "s|%.4f|%s|%s" % [radius, _colours_key(colours), patches]
+	var cached: ArrayMesh = _painted.get(key)
+	if cached != null:
+		return cached
+	var built := _paint_sphere(radius, colours, patches)
+	_painted[key] = built
+	return built
+
+
+static func _paint_sphere(radius: float, colours: Array, patches: bool) -> ArrayMesh:
 	var base := sphere(radius, 24)
 	var arrays := base.get_mesh_arrays()
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -189,8 +212,19 @@ static func painted_sphere(radius: float, colours: Array, patches: bool = false)
 	return out
 
 
-## A disc (a short cylinder) painted in [param sectors] wedges, [param colours] in turn.
+## A disc (a short cylinder) painted in [param sectors] wedges, [param colours] in turn. Shared,
+## cached as [method painted_sphere] is.
 static func painted_disc(radius: float, height: float, colours: Array, sectors: int) -> ArrayMesh:
+	var key := "d|%.4f|%.4f|%s|%d" % [radius, height, _colours_key(colours), sectors]
+	var cached: ArrayMesh = _painted.get(key)
+	if cached != null:
+		return cached
+	var built := _paint_disc(radius, height, colours, sectors)
+	_painted[key] = built
+	return built
+
+
+static func _paint_disc(radius: float, height: float, colours: Array, sectors: int) -> ArrayMesh:
 	var base := cylinder(radius, height, -1.0, sectors * 4)
 	var arrays := base.get_mesh_arrays()
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

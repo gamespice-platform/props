@@ -60,6 +60,7 @@ func build(p_def: Dictionary, p_placement: Dictionary, p_layers: Dictionary) -> 
 
 	if body != null:
 		rest = body.global_transform
+		_body_local = global_transform.affine_inverse() * rest
 		if kind == &"tyre" and authoritative and not _driven:
 			# A map hangs a stood wheel a little above its floor; dropped, it tips and rolls away.
 			get_tree().physics_frame.connect(_sleep_at_start, CONNECT_ONE_SHOT)
@@ -402,6 +403,43 @@ func reset() -> void:
 	PhysicsServer3D.body_set_state(body.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, rest)
 	body.global_transform = rest
 	body.sleeping = true
+
+
+## Where the moving part sits in this node's frame when built, for [method reset_home].
+var _body_local: Transform3D = Transform3D.IDENTITY
+
+
+## Whether [method reset_home] can stand in for a new toy of [param p_def]: one loose body, the same
+## definition, no wires, nothing fixed. A driven or fixed kind is rebuilt.
+func can_reset_home(p_def: Dictionary) -> bool:  # perf-lint: allow untyped_array compared with the untyped def a toy was built from
+	return body != null and fixed == null and not _driven and links.is_empty() \
+		and GSPropBodyCatalogue.LOOSE.has(kind) and p_def == def
+
+
+## The same toy moved to [param p_placement] at [param at] (in the box's frame), home, still and
+## asleep, with what it remembered of the last map forgotten: what a box does instead of a free
+## and a new toy, which costs a new body in the physics space. Only when [method can_reset_home].
+func reset_home(p_placement: Dictionary, at: Transform3D) -> void:  # perf-lint: allow untyped_array the untyped placement build() takes
+	placement = p_placement
+	count = 0
+	touched_at = -INF
+	still_for = 0.0
+	_last_sense = Vector3.INF
+	_last_velocity = Vector3.ZERO
+	_sound_wait = 0.0
+	_heard_count = 0
+	_shown_spin = Vector3.ZERO
+	_shown_usec = -1
+	transform = at
+	rest = global_transform * _body_local
+	if authoritative:
+		reset()
+		if kind == &"tyre" and not get_tree().physics_frame.is_connected(_sleep_at_start):
+			get_tree().physics_frame.connect(_sleep_at_start, CONNECT_ONE_SHOT)
+	else:
+		on = bool(placement.get("on", def.get("on", false)))
+		_show_on()
+		body.global_transform = rest
 
 
 func _sleep_at_start() -> void:

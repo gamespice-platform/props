@@ -80,6 +80,13 @@ var sleep_after: float = 0.0
 ## Placements naming toys this catalogue does not have: left out, listed once.
 var missing: PackedStringArray = PackedStringArray()
 
+## A [method build] over a built map keeps each loose toy (same index, same definition) and moves
+## it home instead of freeing it and making a new one: a new body in the physics space costs a
+## round's first frame several milliseconds. Off by default, because a kept toy keeps whatever a
+## game hung under it; a game turning it on lets go of that on its own (a net identity, say)
+## before the build. API 13.
+var reuse_toys: bool = false
+
 var _now: float = 0.0
 var _rested: Dictionary = {}
 var _calm: Dictionary = {}
@@ -115,8 +122,14 @@ static func normal_placement(raw: Variant) -> Dictionary:
 	return out
 
 
-## Builds every toy in [param placements] (normalised or not). Clears what was there.
+## Builds every toy in [param placements] (normalised or not). Clears what was there, unless
+## [member reuse_toys]: then each loose toy whose index and definition match is moved home
+## instead ([method GSPropBody.reset_home]).
 func build(placements: Array) -> GSResult:
+	var keep: Array[GSPropBody] = []
+	if reuse_toys:
+		keep = toys.duplicate()
+		toys.clear()
 	clear()
 	if catalogue == null:
 		catalogue = GSPropBodyCatalogue.stock()
@@ -124,6 +137,8 @@ func build(placements: Array) -> GSResult:
 		var _c := rules.changed.connect(_on_rules_changed)
 		_rules_connected = true
 	if not is_inside_tree():
+		for left in keep:
+			_free_toy(left)
 		return GSResult.fail(GSError.CODE_STATE, "a toy box builds in the tree")
 
 	for raw: Variant in placements:
@@ -135,24 +150,32 @@ func build(placements: Array) -> GSResult:
 			if not missing.has(placement["toy"]):
 				missing.append(placement["toy"])
 			continue
+		var at: Array = placement["at"]
+		var home := Transform3D(Basis(Vector3.UP, deg_to_rad(float(placement["yaw"]))), Vector3(float(at[0]), float(at[1]), float(at[2])))
+		var i := toys.size()
+		if i < keep.size() and not placement.has("links") and _reusable(keep[i], def):
+			keep[i].reset_home(placement, home)
+			toys.append(keep[i])
+			keep[i] = null
+			_grid_frame = -1
+			continue
 		var toy := GSPropBody.new()
-		toy.name = "Toy%d" % toys.size()
-		toy.index = toys.size()
+		toy.name = "Toy%d" % i
+		toy.index = i
 		toy.authoritative = authoritative
 		toy.draw = draw
 		toy.gravity = gravity
-		var at: Array = placement["at"]
-		toy.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(placement["yaw"]))), Vector3(float(at[0]), float(at[1]), float(at[2])))
+		toy.transform = home
+		_free_toy(keep[i] if i < keep.size() else null)
 		add_child(toy)
-		toy.build(def, placement, {
-			"loose_layer": loose_layer, "loose_mask": loose_mask,
-			"solid_layer": solid_layer, "solid_mask": solid_mask,
-		})
+		toy.build(def, placement, _layers())
 		toy.link_fn = _flip
 		var _s := toy.sound.connect(_on_toy_sound)
 		toys.append(toy)
 		_grid_frame = -1
 
+	for left in keep:
+		_free_toy(left)
 	_build_footprints()
 	_on_rules_changed()
 	if not missing.is_empty():
@@ -207,11 +230,30 @@ func remove_toy(toy: GSPropBody) -> void:
 		toy.queue_free()
 
 
+## Whether [param t], built for this box before, can be [param def]'s toy again: the box's
+## ends and layers unchanged, and the toy one [method GSPropBody.can_reset_home] moves.
+func _reusable(t: GSPropBody, def: Dictionary) -> bool:
+	return t != null and is_instance_valid(t) and t.get_parent() == self and t.authoritative == authoritative \
+		and t.draw == draw and t.gravity == gravity and t.layers == _layers() and t.can_reset_home(def)
+
+
+func _layers() -> Dictionary:
+	return {
+		"loose_layer": loose_layer, "loose_mask": loose_mask,
+		"solid_layer": solid_layer, "solid_mask": solid_mask,
+	}
+
+
+## Out of the tree now (its name is free for the next toy), freed at the end of the frame.
+func _free_toy(t: GSPropBody) -> void:
+	if t != null and is_instance_valid(t) and t.get_parent() == self:
+		remove_child(t)
+		t.queue_free()
+
+
 func clear() -> void:
 	for toy in toys:
-		if is_instance_valid(toy):
-			remove_child(toy)
-			toy.queue_free()
+		_free_toy(toy)
 	toys.clear()
 	_grid_frame = -1
 	_rested.clear()
