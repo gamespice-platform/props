@@ -244,9 +244,13 @@ func _layers() -> Dictionary:
 	}
 
 
-## Out of the tree now (its name is free for the next toy), freed at the end of the frame.
-func _free_toy(t: GSPropBody) -> void:
-	if t != null and is_instance_valid(t) and t.get_parent() == self:
+## Out of the tree now (its name is free for the next toy), freed at the end of the frame. A Variant
+## parameter: a toy the game freed itself is a freed object, which a typed parameter refuses.
+func _free_toy(toy_ref: Variant) -> void:
+	if toy_ref == null or not is_instance_valid(toy_ref):
+		return
+	var t := toy_ref as GSPropBody
+	if t != null and t.get_parent() == self:
 		remove_child(t)
 		t.queue_free()
 
