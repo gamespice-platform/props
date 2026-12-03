@@ -721,21 +721,19 @@ func player_cost(player_id: StringName) -> int:
 ## handing out the internal one turns "clear everything in a radius" into a loop that
 ## skips every second prop. `clear_all` makes the same copy for the same reason.
 func all_props() -> Array[GSPropInstance]:
-	var out: Array[GSPropInstance] = []
-
-	for id in _props:
-		var prop: GSPropInstance = _props[id]
-
-		if prop.is_alive():
-			out.append(prop)
-
-	return out
+	return Array(_live.of(_props), TYPE_OBJECT, &"RefCounted", GSPropInstance)
 
 
 ## The same props as [method all_props] without the copy, for per-tick and per-frame walks: one shared read-only array
 ## (gs_prop_live_list.gd), rebuilt only after a change. Removing props while walking it is safe; editing it errors.
 func live_props() -> Array[GSPropInstance]:
 	return _live.of(_props)
+
+
+## How many live props have the def [param def_id], without walking them: counted once per change (the same rebuild as
+## [method live_props]), so a per-frame "crates left" is a dictionary read.
+func live_count_of(def_id: StringName) -> int:
+	return _live.count_of(_props, def_id)
 
 
 func props_of(player_id: StringName) -> Array[GSPropInstance]:

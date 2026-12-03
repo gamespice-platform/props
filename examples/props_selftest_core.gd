@@ -139,10 +139,17 @@ func _test_live_props(spawner: GSPropSpawner, crate: GSPropInstance, safe: GSPro
 	_check(is_same(live, spawner.live_props()), "and is the same array until something changes")
 	_check(live.is_read_only(), "and is read-only")
 	var before := live.size()
+	var of_def := spawner.live_count_of(crate.def.id)
+	var walked := 0
+	for lp: GSPropInstance in live:
+		if lp.def.id == crate.def.id:
+			walked += 1
+	_check(of_def == walked and of_def > 0, "live_count_of counts the props of one def", "%d vs %d" % [of_def, walked])
 	_check(spawner.remove(crate.instance_id), "a prop is removed")
 	var after := spawner.live_props()
 	_check(after.size() == before - 1 and not after.has(crate), "and leaves live_props",
 		"%d of %d" % [after.size(), before])
+	_check(spawner.live_count_of(crate.def.id) == of_def - 1, "and live_count_of follows a removal")
 	_check(live.size() == before, "while the list a caller was walking is untouched")
 	# Freed by something other than the spawner: the node leaving the tree makes the list stale.
 	if safe != null:
