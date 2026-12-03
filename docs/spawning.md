@@ -70,6 +70,10 @@ Passing the undo depth means the oldest can no longer be undone. It does not mea
 
 `all_props()` returns a new array every call, so a caller can sort it or remove props while walking it. A walk that runs every tick or every frame (buoyancy, pane impacts, splashes) uses `live_props()`: the same props as one shared read-only array, rebuilt only after a spawn, a removal or a prop's node leaving the tree. Removing props while walking it is safe, because the rebuild makes a new array. Editing it errors.
 
+## Liquids on a grid
+
+A converted map can carry thousands of water boxes (pgc_balkans has 4390), and a buoyancy or splash walk of every box for every prop each tick costs more than the rest of the prop tick. `GSLiquidIndex.new(liquids, margin)` buckets the boxes on a flat XZ grid once; `candidates(at)` returns only the boxes near a point, in list order, so `GSPropBuoyancy.apply_indexed()` and `near_liquid_in()` give the same answers as `apply()` and `near_liquid()`. Rebuild it when `is_for(liquids)` turns false. Up to 8 boxes it walks the list directly.
+
 ## Props wired to props
 
 `GSPropIO` is a link table beside the spawner. A prop declares what it says and hears in its definition's meta (`"outputs": ["pressed"]`, `"inputs": ["open", "close", "toggle"]`), `link(from, output, to, input)` wires one to the other, and `fire(from, output, value)` delivers to every wired input as `input_received`.

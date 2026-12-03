@@ -1,4 +1,4 @@
-extends "props_selftest_break.gd"
+extends "props_selftest_liquid.gd"
 
 ## The toy box checks.
 

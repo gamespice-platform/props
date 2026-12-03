@@ -46,28 +46,51 @@ static func apply(body: RigidBody3D, volume: float, half_height: float, density:
 		if not box.grow(2.0).has_point(at):
 			continue
 		var s: Variant = surface.call(liquid["material"])
-		if s == null:
-			continue
-		var submerged := submerged_fraction(at, half_height, box)
-		if submerged <= 0.0:
-			continue
-		# Up by the liquid's weight displaced; the engine already pulls down by the body's.
-		var lift: float = s.density * volume * submerged * gravity
-		# A dense body is heavier than its mass says: pull the difference down too.
-		var extra := maxf(density * volume - body.mass, 0.0) * gravity * submerged
-		var drag := clampf(s.dampening * submerged * step, 0.0, 1.0)
-		# Buoyancy is a spring stiff by liquid density over body density; critical damping settles the bob.
-		var ratio := clampf(s.density / maxf(density, 1.0), 0.0, 60.0)
-		var critical := 2.0 * sqrt(gravity * ratio / maxf(half_height * 2.0, 0.1))
-		# Not scaled by depth: a floater rides almost out of the liquid and would bounce for ever.
-		var settle := clampf(critical * step, 0.0, 1.0)
-		# One impulse from the velocity read once: separate impulses let damping read it before the lift landed.
-		var vy := body.linear_velocity.y
-		var rise := (lift - extra) * step / maxf(body.mass, 0.001)
-		var vy_after := minf(vy * (1.0 - drag) * (1.0 - settle) + rise, maxf(vy, RISE_SPEED))
-		body.apply_central_impulse(Vector3.UP * (vy_after - vy) * body.mass)
-		var flat := Vector3(body.linear_velocity.x, 0.0, body.linear_velocity.z)
-		body.apply_central_impulse(-flat * body.mass * drag)
-		body.angular_velocity *= 1.0 - drag
-		return true
+		if s != null and _act(body, at, box, s, volume, half_height, density, step, gravity):
+			return true
 	return false
+
+
+## Whether [param at] is within 2 m of any liquid in [param index] ([method near_liquid] through the index).
+static func near_liquid_in(at: Vector3, index: GSLiquidIndex) -> bool:
+	return index.first_near(at, 2.0) >= 0
+
+
+## [method apply] over a [GSLiquidIndex] (built with a margin of at least 2 m): asks only the liquids near the body, in the
+## same order, so it acts exactly as [method apply] over the index's list would.
+static func apply_indexed(body: RigidBody3D, volume: float, half_height: float, density: float, index: GSLiquidIndex, surface: Callable, step: float, gravity: float) -> bool:
+	var at := body.global_position
+	for i: int in index.candidates(at):
+		var box := index.boxes[i]
+		if not box.grow(2.0).has_point(at):
+			continue
+		var s: Variant = surface.call(index.materials[i])  # perf-lint: allow dynamic_call the host's surface lookup, as apply() makes; only for a box the body is in
+		if s != null and _act(body, at, box, s, volume, half_height, density, step, gravity):
+			return true
+	return false
+
+
+## One liquid's push on [param body] at [param at]; false (and nothing done) when the body is not under its surface.
+static func _act(body: RigidBody3D, at: Vector3, box: AABB, s: Variant, volume: float, half_height: float, density: float, step: float, gravity: float) -> bool:
+	var submerged := submerged_fraction(at, half_height, box)
+	if submerged <= 0.0:
+		return false
+	# Up by the liquid's weight displaced; the engine already pulls down by the body's.
+	var lift: float = s.density * volume * submerged * gravity
+	# A dense body is heavier than its mass says: pull the difference down too.
+	var extra := maxf(density * volume - body.mass, 0.0) * gravity * submerged
+	var drag := clampf(s.dampening * submerged * step, 0.0, 1.0)
+	# Buoyancy is a spring stiff by liquid density over body density; critical damping settles the bob.
+	var ratio := clampf(s.density / maxf(density, 1.0), 0.0, 60.0)
+	var critical := 2.0 * sqrt(gravity * ratio / maxf(half_height * 2.0, 0.1))
+	# Not scaled by depth: a floater rides almost out of the liquid and would bounce for ever.
+	var settle := clampf(critical * step, 0.0, 1.0)
+	# One impulse from the velocity read once: separate impulses let damping read it before the lift landed.
+	var vy := body.linear_velocity.y
+	var rise := (lift - extra) * step / maxf(body.mass, 0.001)
+	var vy_after := minf(vy * (1.0 - drag) * (1.0 - settle) + rise, maxf(vy, RISE_SPEED))
+	body.apply_central_impulse(Vector3.UP * (vy_after - vy) * body.mass)
+	var flat := Vector3(body.linear_velocity.x, 0.0, body.linear_velocity.z)
+	body.apply_central_impulse(-flat * body.mass * drag)
+	body.angular_velocity *= 1.0 - drag
+	return true

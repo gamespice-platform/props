@@ -13,13 +13,13 @@ extends "props_selftest_toys.gd"
 ## instantiates real [RigidBody3D]s, because a limit that counted a dictionary would
 ## pass while leaking nodes.
 
-const CHECKS := 408
+const CHECKS := 412
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
 ## bailed out early after a failed guard is counted as not finished on purpose. The CHECKS
 ## total is the other half — see docs/testing.md.
-const SECTIONS := 46
+const SECTIONS := 47
 
 
 func _ready() -> void:
@@ -60,6 +60,7 @@ func _run() -> void:
 	_test_breaking_authority()
 	_test_impact()
 	await _test_buoyancy()
+	await _test_liquid_index()
 	_test_panes()
 	_test_pane_sweep()
 	await _test_explosion()
