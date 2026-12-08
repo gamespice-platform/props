@@ -4,12 +4,30 @@ A sandbox for Godot games: players spawn props (crates, furniture, anything with
 
 The server owns every prop and clients only draw what it sends, because physics does not come out identical on two machines. Limits keep a sandbox server alive: per-player budget, spawn delay, frozen-prop limit, undo list, a server-wide limit, and clean-up when a player leaves.
 
-## Install
+## Install / Getting started
 
 1. Get [Godot 4.7](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_props/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-props in *Project > Project Settings > Plugins*.
 
+```bash
+git clone https://github.com/gamespice-platform/props
+cp -r props/addons/gs_props your-project/addons/   # then enable the plugin (copy gs_core too)
+```
+
 GameSpice Core is the only dependency.
+
+## What it does
+
+| Feature | State |
+| --- | --- |
+| Spawning with limits and ownership | Works, see `docs/spawning.md` |
+| Models as props | Works, see `docs/models.md` |
+| Breakable props, standing on and carrying props | Works, see `docs/damage-and-carry.md` |
+| Collision shaped like the model (pieces) | Works, see `docs/pieces.md` |
+| Wiring props together | Documented below |
+| Hiding as a prop | Works, see `docs/hunt.md` |
+| Physics toys | Works, see `docs/toys.md` |
+| Build tools | Works, see `docs/tools.md` |
 
 ## Spawning props
 
@@ -258,6 +276,11 @@ Every toy has a code-built fallback, so a pack without `models/` still draws. Pe
 ## Testing
 
 Import the project once, then run `examples/props_selftest.tscn` headless with Godot. More docs: [docs/models.md](docs/models.md), [docs/history.md](docs/history.md).
+
+## Documentation
+
+- [`docs/README.md`](docs/README.md): index of the docs.
+- [`docs/spawning.md`](docs/spawning.md), [`docs/models.md`](docs/models.md), [`docs/pieces.md`](docs/pieces.md), [`docs/tools.md`](docs/tools.md), [`docs/toys.md`](docs/toys.md), [`docs/hunt.md`](docs/hunt.md), [`docs/damage-and-carry.md`](docs/damage-and-carry.md).
 
 ## Status
 
