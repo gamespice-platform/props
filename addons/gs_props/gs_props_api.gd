@@ -26,5 +26,7 @@ extends RefCounted
 # 12: GSLiquidIndex (liquid boxes on a grid); GSPropBuoyancy.apply_indexed, near_liquid_in.
 # 13: GSPropBodyBox.reuse_toys (a rebuild moves the loose toys home instead of making new ones);
 #    GSPropBody.can_reset_home, reset_home.
-const LEVEL := 13
+# 14: GSPropBodySenses (toy sounds heard in GameSpice Sim when that is loaded; GSPropBodySenses.native);
+#    GSPropBody.knocked. Needs gs-core 68 (GSNativeHooks).
+const LEVEL := 14
 const OLDEST := 1

@@ -428,6 +428,8 @@ func reset_home(p_placement: Dictionary, at: Transform3D) -> void:  # perf-lint:
 	_last_velocity = Vector3.ZERO
 	_sound_wait = 0.0
 	_heard_count = 0
+	_sent_home = true
+	note_change()
 	_shown_spin = Vector3.ZERO
 	_shown_usec = -1
 	transform = at
@@ -571,13 +573,10 @@ func carry(feet: Vector3, delta: float) -> Dictionary:
 
 ## Every frame (or tick) on an end that draws: the knock when the moving part stops short, and
 ## the press when the use count moved. [param delta] is the time since the last call.
+##
+## A box calls it only on the script path or when a toy's script overrides it: see [GSPropBodySenses].
 func sense(delta: float) -> void:
-	if count != _heard_count:
-		_heard_count = count
-		var id: StringName = def.get("sound_use", &"")
-		if id != &"":
-			sound.emit(id, global_position + Vector3(0, _size.y * 0.6, 0), 1.0)
-		_play_flourish()
+	_hear_use()
 	if body == null or delta <= 0.0:
 		return
 	_sound_wait -= delta
@@ -597,7 +596,49 @@ func sense(delta: float) -> void:
 	# falling ball's speed by a third of a metre a tick, far under this.
 	if change > 1.6 and before > 0.9:
 		_sound_wait = 0.12
-		sound.emit(id_hit, at, clampf(change / 8.0, 0.15, 1.0))
+		knocked(at, clampf(change / 8.0, 0.15, 1.0))
+
+
+func _hear_use() -> void:
+	if count == _heard_count:
+		return
+	_heard_count = count
+	var id: StringName = def.get("sound_use", &"")  # perf-lint: allow dynamic_call
+	if id != &"":
+		sound.emit(id, global_position + Vector3(0, _size.y * 0.6, 0), 1.0)
+	_play_flourish()
+
+
+## The moving part knocked into something at [param at], [param loudness] 0..1: plays the hit sound.
+## The native and the script listener both end here, so an override sees every knock.
+func knocked(at: Vector3, loudness: float) -> void:
+	sound.emit(def.get("sound_hit", &""), at, loudness)  # perf-lint: allow dynamic_call
+
+
+## The point on the moving part a knock is heard from.
+func sense_point() -> Vector3:
+	return _sense_local
+
+
+## A [GSPropBodySenses] now watches this toy: it adds itself to [param changes] when it is used or sent
+## home. What [method sense] remembered is dropped, so it starts afresh if it is called again.
+func listen_for_changes(changes: Array[Node3D]) -> void:
+	_changes = changes
+	_changes_wanted = true
+	_last_sense = Vector3.INF
+	_last_velocity = Vector3.ZERO
+	_sound_wait = 0.0
+	if _sent_home or count != _heard_count:
+		note_change()
+
+
+## Plays the use heard since the last call. True when the toy was sent home as well.
+func take_changes() -> bool:
+	_changes_wanted = true
+	var home := _sent_home
+	_sent_home = false
+	_hear_use()
+	return home
 
 
 func _show_on() -> void:

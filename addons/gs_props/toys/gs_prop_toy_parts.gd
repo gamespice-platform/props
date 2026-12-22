@@ -27,7 +27,11 @@ var links: PackedInt32Array = PackedInt32Array()
 var on: bool = false
 
 ## Uses so far, wrapping at 256: a press, a honk, a bounce. What a client hears change.
-var count: int = 0
+var count: int = 0:
+	set(value):
+		if value != count:
+			count = value
+			note_change()
 
 ## The moving part, or null for a toy that does not move (a pad, a lamp).
 var body: RigidBody3D = null
@@ -59,6 +63,10 @@ var _last_sense: Vector3 = Vector3.INF
 var _last_velocity: Vector3 = Vector3.ZERO
 var _sound_wait: float = 0.0
 var _heard_count: int = 0
+## Where to say that this toy was used or sent home, when a [GSPropBodySenses] listens for it.
+var _changes: Array[Node3D] = []
+var _changes_wanted: bool = false
+var _sent_home: bool = false
 
 var _visual: Node3D = null
 var _cap: MeshInstance3D = null
@@ -556,3 +564,9 @@ func _build_bell() -> void:
 			var _bell := GSPropBodyLook.add(_flourish, GSPropBodyLook.cylinder(0.3, 0.42, 0.13, 16), _mat(1, 0.25), Transform3D(Basis.IDENTITY, Vector3(0, -0.3, 0)))
 		var _rope := GSPropBodyLook.rod(_flourish, Vector3(0, -0.5, 0), Vector3(0, -1.2, 0), 0.015, GSPropBodyLook.material(Color(0.8, 0.75, 0.6)))
 
+
+## Tells the listening [GSPropBodySenses], once a step, that this toy was used or sent home.
+func note_change() -> void:
+	if _changes_wanted:
+		_changes_wanted = false
+		_changes.append(self)

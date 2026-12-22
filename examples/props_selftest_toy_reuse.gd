@@ -54,9 +54,57 @@ func _test_toy_reuse() -> void:
 	placements[ball_index] = {"toy": "football", "at": [0, 0, 0]}
 	var _again := toys.build(placements)
 	_check(toys.toy(ball_index) != ball and toys.toy(ball_index).def == toys.catalogue.get_def(&"football"), "a different toy at that index is a new one")
+	_check_toy_senses(toys)
 	holder.queue_free()
 	await get_tree().process_frame
 	_done()
+
+
+## A toy that listens for itself.
+class DeafToy extends GSPropBody:
+	var asked := 0
+
+	func sense(_delta: float) -> void:
+		asked += 1
+
+
+## The same uses and the same thrown ball heard natively and in script, and a toy's own `sense` kept.
+func _check_toy_senses(toys: GSPropBodyBox) -> void:
+	var was := GSPropBodySenses.native
+	var by_native := _heard(toys, true)
+	var by_script := _heard(toys, false)
+	_check(by_native == by_script and by_script.size() == 2, "a use and a knock are heard the same natively and in script",
+		"%s vs %s, native %s" % [by_native, by_script, ClassDB.class_exists(GSPropBodySenses.NATIVE_CLASS)])
+	GSPropBodySenses.native = true
+	var deaf := DeafToy.new()
+	toys.add_child(deaf)
+	deaf.build(toys.catalogue.get_def(&"beach_ball"), {"toy": "beach_ball", "at": [0, 0, 0]}, {})
+	var listed: Array[GSPropBody] = [deaf]
+	GSPropBodySenses.new().run(listed, 0.01)
+	_check(deaf.asked == 1, "a toy that overrides sense is still asked with native on")
+	toys.remove_child(deaf)
+	deaf.free()
+	GSPropBodySenses.native = was
+
+
+func _heard(toys: GSPropBodyBox, native: bool) -> Array[String]:
+	GSPropBodySenses.native = native
+	var out: Array[String] = []
+	var ball := GSPropBody.new()
+	toys.add_child(ball)
+	ball.build(toys.catalogue.get_def(&"beach_ball"), {"toy": "beach_ball", "at": [0, 0, 0]}, {})
+	var _s := ball.sound.connect(func(id: StringName, at: Vector3, loud: float) -> void:
+		out.append("%s %s %.4f" % [id, at.snapped(Vector3.ONE * 0.001), loud]))
+	var listed: Array[GSPropBody] = [ball]
+	var senses := GSPropBodySenses.new()
+	senses.run(listed, 0.01)
+	ball.count += 1
+	for step in 6:
+		ball.body.global_position += Vector3(0.05 if step < 3 else -0.05, 0, 0)
+		senses.run(listed, 0.01)
+	toys.remove_child(ball)
+	ball.free()
+	return out
 
 
 func _mesh_of(toy: GSPropBody) -> Mesh:

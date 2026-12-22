@@ -95,6 +95,7 @@ var _grid: Dictionary = {}
 var _grid_cell: float = 8.0
 var _grid_frame: int = -1
 var _rules_connected: bool = false
+var _senses := GSPropBodySenses.new()
 
 
 ## The placement format, normalised: `{toy, at, yaw, links, on?}`, or empty when it is not one.
@@ -730,16 +731,12 @@ func reset() -> void:
 
 func _physics_process(delta: float) -> void:
 	if draw and authoritative and rules.enabled:
-		for t in toys:
-			if is_instance_valid(t):
-				t.sense(delta)
+		_senses.run(toys, delta)
 
 
 func _process(delta: float) -> void:
 	if draw and not authoritative and rules.enabled:
-		for t in toys:
-			if is_instance_valid(t):
-				t.sense(delta)
+		_senses.run(toys, delta)
 
 
 func _on_toy_sound(id: StringName, at: Vector3, strength: float) -> void:
