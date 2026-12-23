@@ -92,7 +92,10 @@ func _heard(toys: GSPropBodyBox, native: bool) -> Array[String]:
 	var out: Array[String] = []
 	var ball := GSPropBody.new()
 	toys.add_child(ball)
-	ball.build(toys.catalogue.get_def(&"beach_ball"), {"toy": "beach_ball", "at": [0, 0, 0]}, {})
+	# No stock toy that moves has a use sound, so this ball is given one: both listeners must hear it.
+	var def: Dictionary = toys.catalogue.get_def(&"beach_ball").duplicate()
+	def["sound_use"] = &"toy_click"
+	ball.build(def, {"toy": "beach_ball", "at": [0, 0, 0]}, {})
 	var _s := ball.sound.connect(func(id: StringName, at: Vector3, loud: float) -> void:
 		out.append("%s %s %.4f" % [id, at.snapped(Vector3.ONE * 0.001), loud]))
 	var listed: Array[GSPropBody] = [ball]
