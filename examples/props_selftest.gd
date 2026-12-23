@@ -1,4 +1,4 @@
-extends "props_selftest_toy_reuse.gd"
+extends "props_selftest_toy_push.gd"
 
 ## Proves the limits hold, the tools behave, and nothing leaks.
 ##
@@ -13,13 +13,13 @@ extends "props_selftest_toy_reuse.gd"
 ## instantiates real [RigidBody3D]s, because a limit that counted a dictionary would
 ## pass while leaking nodes.
 
-const CHECKS := 424
+const CHECKS := 431
 
 ## Sections entered against sections that ran to their last line, and against this. A
 ## runtime error inside a section aborts that function and nothing says so; a section that
 ## bailed out early after a failed guard is counted as not finished on purpose. The CHECKS
 ## total is the other half — see docs/testing.md.
-const SECTIONS := 48
+const SECTIONS := 49
 
 
 func _ready() -> void:
@@ -78,6 +78,7 @@ func _run() -> void:
 	await _test_rolling()
 	await _test_tyre_rest()
 	await _test_toy_reuse()
+	await _test_toy_push()
 	_test_prop_folder()
 	_test_workshop_props()
 	_test_ledge()

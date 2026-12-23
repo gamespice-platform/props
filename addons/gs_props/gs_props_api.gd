@@ -28,5 +28,7 @@ extends RefCounted
 #    GSPropBody.can_reset_home, reset_home.
 # 14: GSPropBodySenses (toy sounds heard in GameSpice Sim when that is loaded; GSPropBodySenses.native);
 #    GSPropBody.knocked. Needs gs-core 68 (GSNativeHooks).
-const LEVEL := 14
+# 15: GSPropBodyBox.push_all (the whole roster pushed in one call); GSPropBodyPush (pushes given in GameSpice Sim
+#    when that is loaded; GSPropBodyPush.native).
+const LEVEL := 15
 const OLDEST := 1

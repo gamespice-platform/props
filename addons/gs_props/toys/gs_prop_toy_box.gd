@@ -1,5 +1,5 @@
 class_name GSPropBodyBox
-extends Node3D
+extends "gs_prop_toy_box_setup.gd"
 
 ## A map's toys: built from its placements, simulated on the server under a cap on how many are
 ## awake, pushed, stood on, used and shot through calls the game makes, and drawn on a client
@@ -12,80 +12,14 @@ extends Node3D
 ##
 ## [b]What the game wires[/b], because this addon depends on GameSpice Core alone:
 ## - the collision bits ([member loose_layer] and the rest), from its own layout;
-## - every tick on the server: [method advance], [method push_from] and [method stand_on] for
-##   each person, [method use] when the use key goes down on one ([method aimed] finds it);
+## - every tick on the server: [method advance], [method push_all] for the people (or
+##   [method push_from] for each) and [method stand_on] for each, [method use] when the use key goes down on one ([method aimed] finds it);
 ## - in its movement code on every end: [method launch_for], for the bouncers and pads, and
 ##   [method carry_for] after the move, for a roundabout's riders (or [GSPropCarry] with
 ##   [member GSPropCarry.toys] set, which does it for a game already riding props);
 ## - on a client: [member authoritative] false, and [method GSPropBody.show_state] from its own
 ##   replicated entity per toy (the state is [method GSPropBody.state_transform], `on`, `count`);
 ## - [signal sound] into its audio, with [GSPropBodySounds]' rows in its catalogue.
-
-## A toy made a sound: play [param id] at [param at], [param strength] 0..1.
-signal sound(id: StringName, at: Vector3, strength: float)
-
-## A toy was used. Server side.
-signal used(index: int)
-
-var catalogue: GSPropBodyCatalogue = null
-var rules: GSPropBodyRules = GSPropBodyRules.new()
-
-## Whether this end simulates the toys (a server, an offline game) or draws replicated states.
-var authoritative: bool = true
-
-## Whether to build meshes, lights and particles, and to listen for knocks. False on a server.
-var draw: bool = true
-
-## Collision bits. Loose toys are on [member loose_layer], which people should not collide
-## with; the rest on [member solid_layer], which they should (to stand on a see-saw).
-var loose_layer: int = 1
-var loose_mask: int = 1
-var solid_layer: int = 1
-var solid_mask: int = 1
-
-## A layer nothing collides with, for the footprints a bot's walkable mesh is baked round
-## ([method nav_bodies]). 0 builds none.
-var footprint_layer: int = 0
-
-## What the use key's ray stops at: the toys' layers and whatever walls should block a reach.
-var aim_mask: int = 0xFFFFFFFF
-
-## Gravity a person's weight is under, m/s².
-var gravity: float = 20.0
-
-## Below this a toy is lost and [member lost_mode] applies.
-var kill_y: float = -30.0
-
-## What becomes of a lost toy: home (where the map placed it), the last spot it rested at (home
-## when it never rested, as with a toy dropped over a pit), or gone.
-enum LostMode { HOME, LAST_REST, REMOVE }
-var lost_mode: LostMode = LostMode.HOME
-
-## A toy this far below where it last rested is lost too, so a drop over a pit is noticed in a
-## second, not at `kill_y` (0: only `kill_y` counts).
-var fall_limit: float = 0.0
-
-## A toy was lost, before [member lost_mode] is applied; a removal frees it after the handlers.
-signal lost(toy: GSPropBody)
-
-## Further than this from home, a toy goes home at the next round (and at once when it is
-## asleep there, so a ball kicked into a corner of the map stays put for the round).
-var lost_distance: float = 80.0
-
-var toys: Array[GSPropBody] = []
-
-## Seconds at rest after which an awake loose toy is put to sleep (0: the engine's own timer).
-var sleep_after: float = 0.0
-
-## Placements naming toys this catalogue does not have: left out, listed once.
-var missing: PackedStringArray = PackedStringArray()
-
-## A [method build] over a built map keeps each loose toy (same index, same definition) and moves
-## it home instead of freeing it and making a new one: a new body in the physics space costs a
-## round's first frame several milliseconds. Off by default, because a kept toy keeps whatever a
-## game hung under it; a game turning it on lets go of that on its own (a net identity, say)
-## before the build. API 13.
-var reuse_toys: bool = false
 
 var _now: float = 0.0
 var _rested: Dictionary = {}
@@ -94,8 +28,14 @@ var _footprints: StaticBody3D = null
 var _grid: Dictionary = {}
 var _grid_cell: float = 8.0
 var _grid_frame: int = -1
+## Whether [member _grid_frame] is of the kernel's look at the toys rather than of [member _grid].
+var _grid_in_kernel: bool = false
 var _rules_connected: bool = false
 var _senses := GSPropBodySenses.new()
+var _push := GSPropBodyPush.new()
+## The bouncers and pads, listed when [method launch_for] is first asked after a change.
+var _launchers: Array[GSPropBody] = []
+var _launchers_of: int = -1
 
 
 ## The placement format, normalised: `{toy, at, yaw, links, on?}`, or empty when it is not one.
@@ -159,6 +99,7 @@ func build(placements: Array) -> GSResult:
 			toys.append(keep[i])
 			keep[i] = null
 			_grid_frame = -1
+			_launchers_of = -1
 			continue
 		var toy := GSPropBody.new()
 		toy.name = "Toy%d" % i
@@ -174,6 +115,7 @@ func build(placements: Array) -> GSResult:
 		var _s := toy.sound.connect(_on_toy_sound)
 		toys.append(toy)
 		_grid_frame = -1
+		_launchers_of = -1
 
 	for left in keep:
 		_free_toy(left)
@@ -211,6 +153,7 @@ func add_toy(id: StringName, at: Vector3, yaw: float = 0.0, p_def: Dictionary = 
 	})
 	var _s := toy.sound.connect(_on_toy_sound)
 	toys.append(toy)
+	_launchers_of = -1
 	return toy
 
 
@@ -221,6 +164,7 @@ func remove_toy(toy: GSPropBody) -> void:
 		return
 	toys.remove_at(at)
 	_grid_frame = -1
+	_launchers_of = -1
 	_rested.erase(toy)
 	_calm.erase(toy)
 	for i in range(at, toys.size()):
@@ -261,6 +205,8 @@ func clear() -> void:
 		_free_toy(toy)
 	toys.clear()
 	_grid_frame = -1
+	_launchers_of = -1
+	_push.unsettle()
 	_rested.clear()
 	_calm.clear()
 	missing.clear()
@@ -372,13 +318,16 @@ func advance(delta: float) -> void:
 	if not authoritative or not rules.enabled:
 		return
 	var awake: Array[GSPropBody] = []
-	for node: Variant in toys.duplicate():
+	var by_kernel := _push.ready_for(self, GSPropBodyBox)
+	for node: Variant in (_push.stirring(toys, kill_y) if by_kernel else toys.duplicate()):
 		if not is_instance_valid(node):
 			continue
 		var t: GSPropBody = node
 		if t.body == null:
 			continue
 		if t.body.sleeping and _settled(t):
+			if by_kernel:
+				_push.settle(t)
 			continue
 		if _lost(t, delta):
 			continue
@@ -427,6 +376,11 @@ func push_from(feet: Vector3, velocity: Vector3, radius: float, height: float) -
 		return 0
 	var n := 0
 	var push_scale := rules.push_scale
+	if _kernel_ready():
+		for found in _push.push(feet, velocity, radius, height, push_scale):
+			if _reached(found, feet, velocity, radius, height):
+				n += 1
+		return n
 	for i in _candidates(feet):
 		var t: GSPropBody = toys[i]
 		if not is_instance_valid(t) or not t.pushable or t.body == null:
@@ -442,6 +396,52 @@ func push_from(feet: Vector3, velocity: Vector3, radius: float, height: float) -
 			t.touched_at = _now
 			n += 1
 	return n
+
+
+## [method push_from] for everybody at once, in order: one call a tick for the whole roster. [param radii] and
+## [param heights] shorter than the people repeat their last entry, so one entry is everybody's. Returns how many
+## pushes it gave. API 15.
+func push_all(feet: PackedVector3Array, velocities: PackedVector3Array, radii: PackedFloat64Array, heights: PackedFloat64Array) -> int:
+	if not authoritative or not rules.enabled or radii.is_empty() or heights.is_empty():
+		return 0
+	var n := 0
+	if not _push.walks_itself(self, GSPropBodyBox) and _kernel_ready():
+		var found := _push.push_all(feet, velocities, radii, heights, rules.push_scale)
+		for k in range(0, found.size(), 2):
+			var who := found[k + 1]
+			if _reached(found[k], feet[who], velocities[who], radii[mini(who, radii.size() - 1)], heights[mini(who, heights.size() - 1)]):
+				n += 1
+		return n
+	for i in mini(feet.size(), velocities.size()):
+		n += push_from(feet[i], velocities[i], radii[mini(i, radii.size() - 1)], heights[mini(i, heights.size() - 1)])
+	return n
+
+
+## Whether GameSpice Sim finds the toys, looked at once this physics frame.
+func _kernel_ready() -> bool:
+	var by_kernel := _push.ready_for(self, GSPropBodyBox)
+	if by_kernel != _grid_in_kernel:
+		_grid_in_kernel = by_kernel
+		_grid_frame = -1
+	if not by_kernel:
+		return false
+	var frame := Engine.get_physics_frames()
+	if frame != _grid_frame:
+		_push.refresh(toys)
+		_grid_frame = frame
+	return true
+
+
+## A toy the kernel [param found] for a person: pushed there, or (below 0) by its own script now. Whether it moved.
+func _reached(found: int, feet: Vector3, velocity: Vector3, radius: float, height: float) -> bool:
+	var i := found if found >= 0 else -1 - found
+	if i >= toys.size() or not is_instance_valid(toys[i]):
+		return found >= 0
+	var t := toys[i]
+	if found < 0 and not (t.pushable and t.body != null and _near(t, feet, 4.0) and t.push_from(feet, velocity, radius, height, rules.push_scale)):
+		return false
+	t.touched_at = _now
+	return true
 
 
 ## Toy indices (ascending) whose node or body lies in the 3x3 cells round [param at]. The grid is
@@ -515,7 +515,8 @@ func stand_on(feet: Vector3, mass: float) -> int:
 	if not authoritative or not rules.enabled:
 		return 0
 	var n := 0
-	for i in _candidates(feet):
+	var near: Array = Array(_push.bearing(feet)) if _kernel_ready() else _candidates(feet)
+	for i: int in near:
 		var t: GSPropBody = toys[i]
 		if is_instance_valid(t) and t.body != null and _near(t, feet, 3.0) and t.stand_on(feet, mass, gravity):
 			t.touched_at = _now
@@ -545,10 +546,12 @@ static func _near(t: GSPropBody, at: Vector3, reach: float) -> bool:
 func launch_for(feet: Vector3, velocity: Vector3) -> Dictionary:
 	if not rules.enabled:
 		return {}
-	for t in toys:
+	if _launchers_of != toys.size():
+		_launchers.assign(toys.filter(func(t: Variant) -> bool:
+			return is_instance_valid(t) and ((t as GSPropBody).kind == &"bouncer" or (t as GSPropBody).kind == &"pad")))
+		_launchers_of = toys.size()
+	for t in _launchers:
 		if not is_instance_valid(t):
-			continue
-		if t.kind != &"bouncer" and t.kind != &"pad":
 			continue
 		if t.global_position.distance_squared_to(feet) > 9.0:
 			continue

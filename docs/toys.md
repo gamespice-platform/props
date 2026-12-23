@@ -38,6 +38,8 @@ Rigid-body physics is not the same on two machines, so nothing is predicted (the
 
 **Listening is native when GameSpice Sim is loaded**: `GSPropBodySenses` watches every moving part of a box in one Rust call, and a toy runs script only when it is used or knocks. `GSPropBodySenses.native = false` keeps the script. In one step the uses are heard before the knocks. To extend it: connect the box's `sound` signal, override `knocked(at, loudness)` (both paths end there), or override `sense(delta)`; a toy whose script overrides `sense` keeps listening in script, and the log says so once.
 
+**Pushing is native when GameSpice Sim is loaded**: `GSPropBodyPush` finds and pushes the loose toys in Rust for `push_from`, `push_all`, `stand_on` and `advance`, with the script's exact numbers. Call `push_all(feet, velocities, radii, heights)` once a tick for the whole roster; one radius or height serves everybody. Swings, bags and roundabouts are still pushed by their own script, and so is any toy whose script overrides `push_from` (or `stand_on`); a box that overrides `_candidates` or `_settled` stays in script, and the log says so once. `GSPropBodyPush.native = false` keeps the script.
+
 ## The launchers are movement, not physics
 
 A trampoline or a pad throwing a person is `launch_for(feet, velocity)`: a pure function of where the toy stands, so the game calls it inside its movement code on every end that simulates that person, and a predicting client is thrown on the tick the server throws it. The game counts the bounce (`launched`) on the server only; that is what a client hears.
