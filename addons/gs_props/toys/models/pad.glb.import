@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dhjq78t7lhpf5"
-path="res://.godot/imported/pad.glb-d46181aa287d8ffbbd97c9d428d1f5da.scn"
+path="res://.godot/imported/pad.glb-a34f7acbcb57857ebb4d61cdd60ccd0f.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/pad.glb"
-dest_files=["res://.godot/imported/pad.glb-d46181aa287d8ffbbd97c9d428d1f5da.scn"]
+dest_files=["res://.godot/imported/pad.glb-a34f7acbcb57857ebb4d61cdd60ccd0f.scn"]
 
 [params]
 

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bjynpce4e8l3a"
-path="res://.godot/imported/ball_bowling.glb-093be8902a518f075e2c51f19652e431.scn"
+path="res://.godot/imported/ball_bowling.glb-150bddcd1808ec30d4370267e290b695.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/ball_bowling.glb"
-dest_files=["res://.godot/imported/ball_bowling.glb-093be8902a518f075e2c51f19652e431.scn"]
+dest_files=["res://.godot/imported/ball_bowling.glb-150bddcd1808ec30d4370267e290b695.scn"]
 
 [params]
 

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dw0sbme8j3vyd"
-path="res://.godot/imported/barrel.glb-c8a69e992242db005e29f149a9a40e91.scn"
+path="res://.godot/imported/barrel.glb-3c8eed0ab9d7e31140057d5a668c50f8.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/barrel.glb"
-dest_files=["res://.godot/imported/barrel.glb-c8a69e992242db005e29f149a9a40e91.scn"]
+dest_files=["res://.godot/imported/barrel.glb-3c8eed0ab9d7e31140057d5a668c50f8.scn"]
 
 [params]
 

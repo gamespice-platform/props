@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://cnu2nvxlrmk5"
-path="res://.godot/imported/fountain_basin.glb-6d90eba9caa6bda7a98fde937a6da9ad.scn"
+path="res://.godot/imported/fountain_basin.glb-923e35daa05829fc2f7546bf223bd762.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/fountain_basin.glb"
-dest_files=["res://.godot/imported/fountain_basin.glb-6d90eba9caa6bda7a98fde937a6da9ad.scn"]
+dest_files=["res://.godot/imported/fountain_basin.glb-923e35daa05829fc2f7546bf223bd762.scn"]
 
 [params]
 

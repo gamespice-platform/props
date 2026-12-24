@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://qupplakwu25k"
-path="res://.godot/imported/trampoline.glb-59473d315bd209639eb5b45309faa778.scn"
+path="res://.godot/imported/trampoline.glb-bcf1645922e83353a2ac21b0cfc9d868.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/trampoline.glb"
-dest_files=["res://.godot/imported/trampoline.glb-59473d315bd209639eb5b45309faa778.scn"]
+dest_files=["res://.godot/imported/trampoline.glb-bcf1645922e83353a2ac21b0cfc9d868.scn"]
 
 [params]
 

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://cuof0ihoxbtj1"
-path="res://.godot/imported/crate.glb-ff2738b33c23ccb897910be3eb7abe98.scn"
+path="res://.godot/imported/crate.glb-68ee05f6eec42d7ac7dbbb81ea72b6fa.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/crate.glb"
-dest_files=["res://.godot/imported/crate.glb-ff2738b33c23ccb897910be3eb7abe98.scn"]
+dest_files=["res://.godot/imported/crate.glb-68ee05f6eec42d7ac7dbbb81ea72b6fa.scn"]
 
 [params]
 

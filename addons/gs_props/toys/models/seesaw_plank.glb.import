@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://c8ndbx4lhqr0d"
-path="res://.godot/imported/seesaw_plank.glb-b8c1fe4b3160f24f19ccffe3c112a9ec.scn"
+path="res://.godot/imported/seesaw_plank.glb-40572e9a36cc9872585a5975debc8bc0.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/seesaw_plank.glb"
-dest_files=["res://.godot/imported/seesaw_plank.glb-b8c1fe4b3160f24f19ccffe3c112a9ec.scn"]
+dest_files=["res://.godot/imported/seesaw_plank.glb-40572e9a36cc9872585a5975debc8bc0.scn"]
 
 [params]
 

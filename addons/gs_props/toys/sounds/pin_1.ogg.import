@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://dhj33vojurbqq"
-path="res://.godot/imported/pin_1.ogg-2337d8f94d715dabba9a1a390b77da7f.oggvorbisstr"
+path="res://.godot/imported/pin_1.ogg-ee1b7a8e00ea1a29f2c631045b57a77b.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/sounds/pin_1.ogg"
-dest_files=["res://.godot/imported/pin_1.ogg-2337d8f94d715dabba9a1a390b77da7f.oggvorbisstr"]
+dest_files=["res://.godot/imported/pin_1.ogg-ee1b7a8e00ea1a29f2c631045b57a77b.oggvorbisstr"]
 
 [params]
 

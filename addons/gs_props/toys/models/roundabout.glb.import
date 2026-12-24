@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://b1r03nv588ykw"
-path="res://.godot/imported/roundabout.glb-5abe92a7dacd62a4915de5d036cad25b.scn"
+path="res://.godot/imported/roundabout.glb-bc660b5140023e5d93bcc7e6eaf97f39.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/roundabout.glb"
-dest_files=["res://.godot/imported/roundabout.glb-5abe92a7dacd62a4915de5d036cad25b.scn"]
+dest_files=["res://.godot/imported/roundabout.glb-bc660b5140023e5d93bcc7e6eaf97f39.scn"]
 
 [params]
 

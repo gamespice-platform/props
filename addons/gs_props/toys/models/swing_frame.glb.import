@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://b62ltasmv1ypp"
-path="res://.godot/imported/swing_frame.glb-ae98ccdd0c60b4d5a4a0fd7f3073ea9c.scn"
+path="res://.godot/imported/swing_frame.glb-452f729fe9bd3ce1a3c65a703d495576.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/swing_frame.glb"
-dest_files=["res://.godot/imported/swing_frame.glb-ae98ccdd0c60b4d5a4a0fd7f3073ea9c.scn"]
+dest_files=["res://.godot/imported/swing_frame.glb-452f729fe9bd3ce1a3c65a703d495576.scn"]
 
 [params]
 

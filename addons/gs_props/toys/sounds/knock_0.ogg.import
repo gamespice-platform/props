@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cti63tgjkgqqd"
-path="res://.godot/imported/knock_0.ogg-9832f6d5fa5774a00fb2bf6775c4dbf8.oggvorbisstr"
+path="res://.godot/imported/knock_0.ogg-001d79efae7b08454dfd80fdf9745023.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/sounds/knock_0.ogg"
-dest_files=["res://.godot/imported/knock_0.ogg-9832f6d5fa5774a00fb2bf6775c4dbf8.oggvorbisstr"]
+dest_files=["res://.godot/imported/knock_0.ogg-001d79efae7b08454dfd80fdf9745023.oggvorbisstr"]
 
 [params]
 

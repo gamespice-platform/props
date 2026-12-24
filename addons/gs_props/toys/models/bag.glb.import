@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://br6gnplxgc7h"
-path="res://.godot/imported/bag.glb-94c6611da3d824308cbbe9b2a93023e8.scn"
+path="res://.godot/imported/bag.glb-0ea42a25414ff3f7df59fcecd7c19e70.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/bag.glb"
-dest_files=["res://.godot/imported/bag.glb-94c6611da3d824308cbbe9b2a93023e8.scn"]
+dest_files=["res://.godot/imported/bag.glb-0ea42a25414ff3f7df59fcecd7c19e70.scn"]
 
 [params]
 

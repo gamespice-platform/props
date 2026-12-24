@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://co1hxi57nw2vg"
-path="res://.godot/imported/pin.glb-de7b695be23a8010912695f53c046bdd.scn"
+path="res://.godot/imported/pin.glb-60291a96497bbb999e3cfcec98288c55.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/pin.glb"
-dest_files=["res://.godot/imported/pin.glb-de7b695be23a8010912695f53c046bdd.scn"]
+dest_files=["res://.godot/imported/pin.glb-60291a96497bbb999e3cfcec98288c55.scn"]
 
 [params]
 

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dufc4g2w40txq"
-path="res://.godot/imported/fountain_column.glb-6f04184dc7de8b8ba764c6357718cd34.scn"
+path="res://.godot/imported/fountain_column.glb-eaaff3e3d7c4e02cc27b184a52acac5e.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/fountain_column.glb"
-dest_files=["res://.godot/imported/fountain_column.glb-6f04184dc7de8b8ba764c6357718cd34.scn"]
+dest_files=["res://.godot/imported/fountain_column.glb-eaaff3e3d7c4e02cc27b184a52acac5e.scn"]
 
 [params]
 

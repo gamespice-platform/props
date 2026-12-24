@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bkg8k03p1jnkf"
-path="res://.godot/imported/swing_seat.glb-d51b8b5d53290c96c7c8095dc5d56c6e.scn"
+path="res://.godot/imported/swing_seat.glb-286f0381b09c37831d5f4c1f499a16e2.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/swing_seat.glb"
-dest_files=["res://.godot/imported/swing_seat.glb-d51b8b5d53290c96c7c8095dc5d56c6e.scn"]
+dest_files=["res://.godot/imported/swing_seat.glb-286f0381b09c37831d5f4c1f499a16e2.scn"]
 
 [params]
 

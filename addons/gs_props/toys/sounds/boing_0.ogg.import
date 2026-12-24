@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://xcnrpq1aj4pw"
-path="res://.godot/imported/boing_0.ogg-c9cab2ffc3cad430d100faef92f06197.oggvorbisstr"
+path="res://.godot/imported/boing_0.ogg-77bd3863effd13761f2fa13cc3748df3.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/sounds/boing_0.ogg"
-dest_files=["res://.godot/imported/boing_0.ogg-c9cab2ffc3cad430d100faef92f06197.oggvorbisstr"]
+dest_files=["res://.godot/imported/boing_0.ogg-77bd3863effd13761f2fa13cc3748df3.oggvorbisstr"]
 
 [params]
 

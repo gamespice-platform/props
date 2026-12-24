@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://b124tmecn1pjl"
-path="res://.godot/imported/rubber_0.ogg-ac64495d70a01a6eed3e9971a60b34cc.oggvorbisstr"
+path="res://.godot/imported/rubber_0.ogg-f6db82b25b9dcc870f5996712c9f6680.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/sounds/rubber_0.ogg"
-dest_files=["res://.godot/imported/rubber_0.ogg-ac64495d70a01a6eed3e9971a60b34cc.oggvorbisstr"]
+dest_files=["res://.godot/imported/rubber_0.ogg-f6db82b25b9dcc870f5996712c9f6680.oggvorbisstr"]
 
 [params]
 

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://b4bb1jdr0lvf0"
-path="res://.godot/imported/tyre.glb-c4a9d2ebef201111beeb8ffaa8368486.scn"
+path="res://.godot/imported/tyre.glb-c36d9287f3f9fde00e7885d347e157c5.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/tyre.glb"
-dest_files=["res://.godot/imported/tyre.glb-c4a9d2ebef201111beeb8ffaa8368486.scn"]
+dest_files=["res://.godot/imported/tyre.glb-c36d9287f3f9fde00e7885d347e157c5.scn"]
 
 [params]
 

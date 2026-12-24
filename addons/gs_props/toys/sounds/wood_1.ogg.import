@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://denamc1si64t4"
-path="res://.godot/imported/wood_1.ogg-2b3a946dca45371c2e7c31be08954383.oggvorbisstr"
+path="res://.godot/imported/wood_1.ogg-63b19d52e12e699a091abf37ec397ba3.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/sounds/wood_1.ogg"
-dest_files=["res://.godot/imported/wood_1.ogg-2b3a946dca45371c2e7c31be08954383.oggvorbisstr"]
+dest_files=["res://.godot/imported/wood_1.ogg-63b19d52e12e699a091abf37ec397ba3.oggvorbisstr"]
 
 [params]
 

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bechvckkvivkw"
-path="res://.godot/imported/switch.glb-098bfb0285db3c0fdb035ecb780a763a.scn"
+path="res://.godot/imported/switch.glb-515d79d882e655ba3d943cb974bdd361.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/switch.glb"
-dest_files=["res://.godot/imported/switch.glb-098bfb0285db3c0fdb035ecb780a763a.scn"]
+dest_files=["res://.godot/imported/switch.glb-515d79d882e655ba3d943cb974bdd361.scn"]
 
 [params]
 

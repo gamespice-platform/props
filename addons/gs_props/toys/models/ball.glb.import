@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dd1lhn82b7v45"
-path="res://.godot/imported/ball.glb-665d06caf1ff13364710af2d74c102db.scn"
+path="res://.godot/imported/ball.glb-549b10f0047dfc5504aba97720b86f19.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/ball.glb"
-dest_files=["res://.godot/imported/ball.glb-665d06caf1ff13364710af2d74c102db.scn"]
+dest_files=["res://.godot/imported/ball.glb-549b10f0047dfc5504aba97720b86f19.scn"]
 
 [params]
 

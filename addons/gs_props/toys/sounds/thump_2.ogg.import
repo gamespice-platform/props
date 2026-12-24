@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://3mv8sw2ucq65"
-path="res://.godot/imported/thump_2.ogg-d7b2c582842d612a4135ee71a0e901cf.oggvorbisstr"
+path="res://.godot/imported/thump_2.ogg-5cba5d5b1c2f29bd2a6094b090488ade.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/sounds/thump_2.ogg"
-dest_files=["res://.godot/imported/thump_2.ogg-d7b2c582842d612a4135ee71a0e901cf.oggvorbisstr"]
+dest_files=["res://.godot/imported/thump_2.ogg-5cba5d5b1c2f29bd2a6094b090488ade.oggvorbisstr"]
 
 [params]
 

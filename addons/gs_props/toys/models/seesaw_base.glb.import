@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://du24beaxwbhd0"
-path="res://.godot/imported/seesaw_base.glb-6daf0fb90da11b9744de62b08fa25a6a.scn"
+path="res://.godot/imported/seesaw_base.glb-913dd26bfdb06260fd173adc61975ee9.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/seesaw_base.glb"
-dest_files=["res://.godot/imported/seesaw_base.glb-6daf0fb90da11b9744de62b08fa25a6a.scn"]
+dest_files=["res://.godot/imported/seesaw_base.glb-913dd26bfdb06260fd173adc61975ee9.scn"]
 
 [params]
 

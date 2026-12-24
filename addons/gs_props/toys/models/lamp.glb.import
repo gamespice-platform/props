@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://cdbc061u3hih6"
-path="res://.godot/imported/lamp.glb-227905982e89c603f08a1066a2b04f49.scn"
+path="res://.godot/imported/lamp.glb-bcf2e23db4b2f21a8fadf421b3333ac0.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/lamp.glb"
-dest_files=["res://.godot/imported/lamp.glb-227905982e89c603f08a1066a2b04f49.scn"]
+dest_files=["res://.godot/imported/lamp.glb-bcf2e23db4b2f21a8fadf421b3333ac0.scn"]
 
 [params]
 

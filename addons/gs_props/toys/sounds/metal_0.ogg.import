@@ -3,12 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://6ffwprfpyu63"
-path="res://.godot/imported/metal_0.ogg-d64f2b0dcb76d82000666d1f8e4f7f89.oggvorbisstr"
+path="res://.godot/imported/metal_0.ogg-f00d59cd35ce084db2426265ea2cf5c0.oggvorbisstr"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/sounds/metal_0.ogg"
-dest_files=["res://.godot/imported/metal_0.ogg-d64f2b0dcb76d82000666d1f8e4f7f89.oggvorbisstr"]
+dest_files=["res://.godot/imported/metal_0.ogg-f00d59cd35ce084db2426265ea2cf5c0.oggvorbisstr"]
 
 [params]
 

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://3ymj7ornbt42"
-path="res://.godot/imported/bell.glb-ffa5f5773c583111376f46d5f5fc76c9.scn"
+path="res://.godot/imported/bell.glb-c9e9d5dd5f36a13f3a5a42702376e460.scn"
 
 [deps]
 
 source_file="res://addons/gs_props/toys/models/bell.glb"
-dest_files=["res://.godot/imported/bell.glb-ffa5f5773c583111376f46d5f5fc76c9.scn"]
+dest_files=["res://.godot/imported/bell.glb-c9e9d5dd5f36a13f3a5a42702376e460.scn"]
 
 [params]
 
