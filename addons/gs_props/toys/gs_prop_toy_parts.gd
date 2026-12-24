@@ -412,16 +412,39 @@ const WOBBLE_MOST := 0.3
 var _pivot: Vector3 = Vector3.ZERO
 var _hang: Vector3 = Vector3.ZERO
 ## Angles about this toy's own x, y and z (radians), and how fast each turns.
-var _angle: Vector3 = Vector3.ZERO
-var _spin: Vector3 = Vector3.ZERO
+var _angle: Vector3 = Vector3.ZERO:
+	get: return _angle if _row < 0 else _swung(0)
+	set(value):
+		if _row < 0: _angle = value
+		else: _swing(0, value)
+var _spin: Vector3 = Vector3.ZERO:
+	get: return _spin if _row < 0 else _swung(1)
+	set(value):
+		if _row < 0: _spin = value
+		else: _swing(1, value)
 ## Torque from people's weight this tick, in this toy's frame; used and cleared each tick.
-var _torque: Vector3 = Vector3.ZERO
+var _torque: Vector3 = Vector3.ZERO:
+	get: return _torque if _row < 0 else _swung(2)
+	set(value):
+		if _row < 0: _torque = value
+		else: _swing(2, value)
+## Where GameSpice Sim holds those three ([GSPropBodySwings]); -1 is here.
+var _row: int = -1
+var _swings: RefCounted = null
 ## The most an angle goes (a see-saw's end on the ground, a platform's tilt). 0 is none.
 var _limit: float = 0.0
 var _driven: bool = false
 
 ## Gravity a pendulum swings under, m/s²; the box sets it.
 var gravity: float = 20.0
+
+
+func _swung(which: int) -> Vector3:
+	return _swings.call(&"read", _row, which)  # perf-lint: allow dynamic_call GameSpice Sim is optional, so its class is not typed
+
+
+func _swing(which: int, value: Vector3) -> void:
+	_swings.call(&"write", _row, which, value)  # perf-lint: allow dynamic_call GameSpice Sim is optional, so its class is not typed
 
 
 func _make_driven(pivot: Vector3, hang: Vector3, loose: bool) -> RigidBody3D:

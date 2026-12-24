@@ -30,5 +30,7 @@ extends RefCounted
 #    GSPropBody.knocked. Needs gs-core 68 (GSNativeHooks).
 # 15: GSPropBodyBox.push_all (the whole roster pushed in one call); GSPropBodyPush (pushes given in GameSpice Sim
 #    when that is loaded; GSPropBodyPush.native).
-const LEVEL := 15
+# 16: GSPropBodySwings (hinged toys swung in GameSpice Sim when that is loaded; GSPropBodySwings.native); the box's
+#    advance keeps its toys' rests there too (GSPropBodyPush.native).
+const LEVEL := 16
 const OLDEST := 1

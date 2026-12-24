@@ -68,6 +68,9 @@ func build(p_def: Dictionary, p_placement: Dictionary, p_layers: Dictionary) -> 
 			# Drawn, never simulated: posed from snapshots, still something to stand on.
 			body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 			body.freeze = true
+	# Only a driven toy has a tick; a script of its own may use it for anything.
+	if not _driven and get_script() == GSPropBody:
+		set_physics_process(false)
 	_show_on()
 
 
@@ -444,6 +447,7 @@ func reset_home(p_placement: Dictionary, at: Transform3D) -> void:  # perf-lint:
 		body.global_transform = rest
 
 
+# hot-script: runs once per loose toy, on its first physics frame
 func _sleep_at_start() -> void:
 	if body == null or not is_instance_valid(body) or not body.is_inside_tree():
 		return
@@ -458,6 +462,7 @@ func _sleep_at_start() -> void:
 		PhysicsServer3D.body_set_state(body.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, spot)
 		body.global_transform = spot
 		rest = spot
+		GSPropBodyPush.homes_moved += 1
 	body.linear_velocity = Vector3.ZERO
 	body.angular_velocity = Vector3.ZERO
 	body.sleeping = true

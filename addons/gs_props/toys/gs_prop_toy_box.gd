@@ -32,7 +32,8 @@ var _grid_frame: int = -1
 var _grid_in_kernel: bool = false
 var _rules_connected: bool = false
 var _senses := GSPropBodySenses.new()
-var _push := GSPropBodyPush.new()
+var _push := GSPropBodyPush.new(_calm, _rested)
+var _swings: GSPropBodySwings = null
 ## The bouncers and pads, listed when [method launch_for] is first asked after a change.
 var _launchers: Array[GSPropBody] = []
 var _launchers_of: int = -1
@@ -111,6 +112,7 @@ func build(placements: Array) -> GSResult:
 		_free_toy(keep[i] if i < keep.size() else null)
 		add_child(toy)
 		toy.build(def, placement, _layers())
+		_swing(toy)
 		toy.link_fn = _flip
 		var _s := toy.sound.connect(_on_toy_sound)
 		toys.append(toy)
@@ -147,10 +149,8 @@ func add_toy(id: StringName, at: Vector3, yaw: float = 0.0, p_def: Dictionary = 
 	toy.gravity = gravity
 	toy.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at)
 	add_child(toy)
-	toy.build(def, placement, {
-		"loose_layer": loose_layer, "loose_mask": loose_mask,
-		"solid_layer": solid_layer, "solid_mask": solid_mask,
-	})
+	toy.build(def, placement, _layers())
+	_swing(toy)
 	var _s := toy.sound.connect(_on_toy_sound)
 	toys.append(toy)
 	_launchers_of = -1
@@ -162,6 +162,7 @@ func remove_toy(toy: GSPropBody) -> void:
 	var at := toys.find(toy)
 	if at < 0:
 		return
+	_push.take_back()
 	toys.remove_at(at)
 	_grid_frame = -1
 	_launchers_of = -1
@@ -170,9 +171,7 @@ func remove_toy(toy: GSPropBody) -> void:
 	for i in range(at, toys.size()):
 		if is_instance_valid(toys[i]):
 			toys[i].index = i
-	if is_instance_valid(toy):
-		remove_child(toy)
-		toy.queue_free()
+	_free_toy(toy)
 
 
 ## Whether [param t], built for this box before, can be [param def]'s toy again: the box's
@@ -180,6 +179,16 @@ func remove_toy(toy: GSPropBody) -> void:
 func _reusable(t: GSPropBody, def: Dictionary) -> bool:
 	return t != null and is_instance_valid(t) and t.get_parent() == self and t.authoritative == authoritative \
 		and t.draw == draw and t.gravity == gravity and t.layers == _layers() and t.can_reset_home(def)
+
+
+## A toy on a hinge is swung by [GSPropBodySwings], after the toys in the tree.
+func _swing(t: GSPropBody) -> void:
+	if not t._driven or not authoritative:
+		return
+	if _swings == null:
+		_swings = GSPropBodySwings.new()
+		add_child(_swings, false, Node.INTERNAL_MODE_BACK)
+	_swings.take(t)
 
 
 func _layers() -> Dictionary:
@@ -195,6 +204,8 @@ func _free_toy(toy_ref: Variant) -> void:
 	if toy_ref == null or not is_instance_valid(toy_ref):
 		return
 	var t := toy_ref as GSPropBody
+	if t != null and _swings != null:
+		_swings.drop(t)
 	if t != null and t.get_parent() == self:
 		remove_child(t)
 		t.queue_free()
@@ -264,7 +275,7 @@ func nav_bodies() -> Array:
 
 ## Whether [param toy] has lain still anywhere since it was added (a drop over a pit has not).
 func has_rested(toy: GSPropBody) -> bool:
-	return _rested.has(toy)
+	return _push.has_rested(toy) if _push.holds_rests() else _rested.has(toy)
 
 
 ## Whether [param t] is lost this tick, and the lost mode applied to it if so. A toy that has
@@ -305,6 +316,7 @@ func _lost(t: GSPropBody, delta: float) -> bool:
 ## Whether [param t] sleeps where it was recorded at rest, so _lost and the awake cap would do
 ## nothing for it this tick.
 func _settled(t: GSPropBody) -> bool:
+	_push.take_back()
 	if t._driven or float(_calm.get(t, 0.0)) < 0.3:
 		return false
 	var at := t.body.global_position
@@ -317,32 +329,8 @@ func advance(delta: float) -> void:
 	_grid_frame = -1
 	if not authoritative or not rules.enabled:
 		return
-	var awake: Array[GSPropBody] = []
-	var by_kernel := _push.ready_for(self, GSPropBodyBox)
-	for node: Variant in (_push.stirring(toys, kill_y) if by_kernel else toys.duplicate()):
-		if not is_instance_valid(node):
-			continue
-		var t: GSPropBody = node
-		if t.body == null:
-			continue
-		if t.body.sleeping and _settled(t):
-			if by_kernel:
-				_push.settle(t)
-			continue
-		if _lost(t, delta):
-			continue
-		if t.awake():
-			if sleep_after > 0.0:
-				var slow := t.body.linear_velocity.length_squared() < 0.0025 and t.body.angular_velocity.length_squared() < 0.01
-				t.still_for = t.still_for + delta if slow else 0.0
-				if t.still_for >= sleep_after:
-					t.still_for = 0.0
-					t.body.linear_velocity = Vector3.ZERO
-					t.body.angular_velocity = Vector3.ZERO
-					t.body.sleeping = true
-					continue
-			awake.append(t)
 	var cap := rules.cap()
+	var awake := _tend(delta, cap)
 	if awake.size() <= cap:
 		return
 	# The longest untouched sleep first, and among those the slowest, so a ball in flight is
@@ -356,6 +344,41 @@ func advance(delta: float) -> void:
 		t.body.linear_velocity = Vector3.ZERO
 		t.body.angular_velocity = Vector3.ZERO
 		t.body.sleeping = true
+
+
+## Every toy's rest and sleep this tick, and the lost ones sent home. The toys awake after it, or none when GameSpice
+## Sim counts no more than [param cap].
+func _tend(delta: float, cap: int) -> Array[GSPropBody]:
+	var awake: Array[GSPropBody] = []
+	var by_kernel := _push.ready_for(self, GSPropBodyBox)
+	if by_kernel and _push.tend(toys, delta, kill_y, fall_limit, sleep_after, cap, awake):
+		return awake
+	for node: Variant in (_push.stirring(toys, kill_y) if by_kernel else toys.duplicate()):
+		if not is_instance_valid(node):
+			continue
+		var t: GSPropBody = node
+		if t.body == null:
+			continue
+		if t.body.sleeping and _settled(t):
+			if by_kernel:
+				_push.settle(t)
+			continue
+		if _lost(t, delta):
+			if by_kernel:
+				_push.stir(node)
+			continue
+		if t.awake():
+			if sleep_after > 0.0:
+				var slow := t.body.linear_velocity.length_squared() < 0.0025 and t.body.angular_velocity.length_squared() < 0.01
+				t.still_for = t.still_for + delta if slow else 0.0
+				if t.still_for >= sleep_after:
+					t.still_for = 0.0
+					t.body.linear_velocity = Vector3.ZERO
+					t.body.angular_velocity = Vector3.ZERO
+					t.body.sleeping = true
+					continue
+			awake.append(t)
+	return awake
 
 
 ## Toys simulating now.
