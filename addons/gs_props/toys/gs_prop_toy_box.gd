@@ -713,8 +713,8 @@ static func _shot_mass(t: GSPropBody) -> float:
 
 
 ## A blast at [param at]: every moving toy within [param radius] is pushed away from it, at up to
-## [param speed] m/s at the centre and nothing at the edge, whatever it weighs. Server side. How
-## many it moved.
+## [param speed] m/s at the centre and nothing at the edge, whatever it weighs, unless
+## [member blast_sight] says something is in the way. Server side. How many it moved.
 func blast(at: Vector3, radius: float, speed: float) -> int:
 	if not authoritative or not rules.enabled or radius <= 0.0:
 		return 0
@@ -734,7 +734,9 @@ func blast(at: Vector3, radius: float, speed: float) -> int:
 		# The whole speed whatever the toy weighs: a blast throws a barrel as it throws a ball,
 		# where a bullet (the mass cap in [method shot]) barely moves one.
 		var push := speed * (1.0 - dist / radius) * maxf(float(t.def.get("mass", 1.0)), 0.25)
-		if push > 0.0 and t.hit(t.body.global_position, away, push):
+		if push <= 0.0 or (blast_sight.is_valid() and not blast_sight.call(at, t.body.global_position)):
+			continue
+		if t.hit(t.body.global_position, away, push):
 			t.touched_at = _now
 			n += 1
 	return n

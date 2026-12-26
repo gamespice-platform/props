@@ -67,3 +67,7 @@ var missing: PackedStringArray = PackedStringArray()
 ## game hung under it; a game turning it on lets go of that on its own (a net identity, say)
 ## before the build. API 13.
 var reuse_toys: bool = false
+
+## Callable(from: Vector3, to: Vector3) -> bool: whether a [method blast] at one point can see the other, by
+## the game's own trace (GSTrace.line_of_sight fits). Unset, a blast goes through walls.
+var blast_sight: Callable = Callable()

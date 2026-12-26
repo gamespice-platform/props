@@ -32,5 +32,6 @@ extends RefCounted
 #    when that is loaded; GSPropBodyPush.native).
 # 16: GSPropBodySwings (hinged toys swung in GameSpice Sim when that is loaded; GSPropBodySwings.native); the box's
 #    advance keeps its toys' rests there too (GSPropBodyPush.native).
-const LEVEL := 16
+# 17: GSPropBodyBox.blast_sight (a wall stops a blast's push).
+const LEVEL := 17
 const OLDEST := 1

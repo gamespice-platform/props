@@ -282,6 +282,16 @@ func _toys_shot(toys: GSPropBodyBox, floor_body: Node3D) -> void:
 	var bell_shot := toys.shot(bell.fixed, bell.global_position + Vector3(0, 1.8, 0), Vector3(0, 0, -1), 25.0)
 	var tyre := toys.toy(_index(toys, "tyre"))
 	var t0 := tyre.body.global_position
+	# First with a sight test that refuses the tyre: whatever else moved, that did not.
+	var asked: Array[Vector3] = []
+	toys.blast_sight = func(_from: Vector3, to: Vector3) -> bool:
+		asked.append(to)
+		return to.distance_to(t0) > 0.01
+	var before := tyre.touched_at
+	var _hidden := toys.blast(t0 + Vector3(-1.0, 0, 0), 4.0, 6.0)
+	_check(asked.any(func(to: Vector3) -> bool: return to.distance_to(t0) <= 0.01) and tyre.touched_at == before,
+		"a toy the blast cannot see is not pushed", "asked %d" % asked.size())
+	toys.blast_sight = Callable()
 	var blasted := toys.blast(t0 + Vector3(-1.0, 0, 0), 4.0, 6.0)
 	await _step_physics(12)
 	_check(shot_at == pin.index and pin.body.global_position.distance_to(p0) > 0.15 and floor_shot == -1,
