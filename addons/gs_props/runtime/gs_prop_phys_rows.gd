@@ -21,7 +21,6 @@ static func def_of(row: Dictionary, size: Vector3) -> Dictionary:  # perf-lint: 
 	return def
 
 
-# hot-script: while a map loads, once per prop
 static func phys_of(row: Dictionary) -> Dictionary:  # perf-lint: allow untyped_array rows as JSON gives them, read once at load
 	var phys: Variant = row.get("phys")
 	return phys if phys is Dictionary else {}
@@ -32,7 +31,6 @@ static func material_of(row: Dictionary) -> String:  # perf-lint: allow untyped_
 	return name if DENSITY.has(name) else "other"
 
 
-# hot-script: while a map loads, once per prop
 static func surface_of(row: Dictionary) -> PhysicsMaterial:  # perf-lint: allow untyped_array rows as JSON gives them, read once at load
 	var name := material_of(row)
 	var out := PhysicsMaterial.new()
@@ -41,7 +39,6 @@ static func surface_of(row: Dictionary) -> PhysicsMaterial:  # perf-lint: allow 
 	return out
 
 
-# hot-script: while a map loads, once per prop
 static func basis_of(row: Dictionary) -> Basis:  # perf-lint: allow untyped_array rows as JSON gives them, read once at load
 	var yaw := Basis(Vector3.UP, deg_to_rad(float(row.get("yaw", 0.0))))
 	var angles: Variant = row.get("angles")
@@ -138,7 +135,6 @@ static func _fallback(row: Dictionary, node: Node3D, turn: Basis) -> Dictionary:
 	return {"size": size, "transform": Transform3D(turn, at + Vector3.UP * size.y * 0.5)}
 
 
-# hot-script: while a map loads, once per prop
 ## The box of everything drawn under [param node], in its own space.
 static func drawn_box(node: Node3D) -> AABB:
 	var out := AABB()
@@ -165,7 +161,6 @@ static func meshes_of(node: Node3D) -> Array[MeshInstance3D]:
 	return out
 
 
-# hot-script: while a map loads, once per prop
 ## The one colour a drawn prop has on the whole, for its pieces. [param seen] keeps it per texture: reading one back is slow.
 static func tint_of(node: Node3D, seen: Dictionary) -> Color:  # perf-lint: allow untyped_array rows as JSON gives them, read once at load
 	if node == null:

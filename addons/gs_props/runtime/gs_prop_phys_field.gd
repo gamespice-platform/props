@@ -62,7 +62,6 @@ var _fire: Script = null
 var _telling := false
 
 
-# hot-script: while a map loads
 ## Whether this build of GameSpice Sim can run physics props. If not, a game keeps them static and drops no static box.
 static func available() -> bool:
 	return ClassDB.class_exists(NATIVE) and ClassDB.can_instantiate(NATIVE)
@@ -84,7 +83,7 @@ func build(rows: Array, stand_ins: Array = []) -> int:  # perf-lint: allow untyp
 
 ## One more prop; its id, or -1 with no library. A game that builds over some frames calls this in the rows' order.
 func add_prop(row: Dictionary, stand_in: Dictionary = {}) -> int:  # perf-lint: allow untyped_array rows as JSON gives them, read once at load
-	if not _start():
+	if not _start_native():
 		return -1
 	var solid := Rows.solid_of(row, stand_in)
 	var body := Body.new()
@@ -123,7 +122,6 @@ func add_prop(row: Dictionary, stand_in: Dictionary = {}) -> int:  # perf-lint: 
 	return body.id
 
 
-# hot-script: once per explosive prop, as its model is hung on it; never in a tick
 ## A game may hang the drawn prop on its body after [method build] (a world that arrives later): its pieces have its colour too.
 func _take_tint(child: Node, body: Body) -> void:
 	var id := body.id
@@ -131,7 +129,7 @@ func _take_tint(child: Node, body: Body) -> void:
 		_tints[id] = Rows.tint_of(child as Node3D, _seen)
 
 
-# hot-script: one call a tick for the whole field, the work is GSSimPropField's
+# native-twin: GSSimPropField.step
 ## One tick of a server. A row per person in the way (players, bots, zombies): feet, velocity, radius and height; one radius or
 ## height is everybody's.
 func step(delta: float, feet: PackedVector3Array, velocities: PackedVector3Array, radii: PackedFloat64Array,
@@ -143,7 +141,7 @@ func step(delta: float, feet: PackedVector3Array, velocities: PackedVector3Array
 		_tell()
 
 
-# hot-script: one call a tick for the whole field, the work is GSSimPropField's
+# native-twin: GSSimPropField.pack
 ## Hands [member send] what every client needs: what happened (reliable) and the props that moved. Call it at the game's
 ## send rate.
 func publish() -> void:
@@ -162,7 +160,7 @@ func snapshot() -> PackedByteArray:
 	return _native.call(&"snapshot") if _native != null else PackedByteArray()
 
 
-# hot-script: one call a packet, GSSimPropField reads it
+# native-twin: GSSimPropField.receive
 ## A client takes whatever [method publish] or [method snapshot] made. False for a packet that is bad or late.
 func receive(bytes: PackedByteArray) -> bool:
 	if _native == null:
@@ -186,42 +184,41 @@ func ignite(id: int, by: int = 0, seconds: float = 0.0) -> void:
 		_native.call(&"ignite", id, by, seconds)
 
 
-# hot-script: per hit on a prop, hands it to GSSimPropField
+# native-twin: GSSimPropField.hurt
 func hurt(id: int, damage: float, by: int = 0) -> void:
 	if _native != null:
 		_native.call(&"hurt", id, damage, by)  # perf-lint: allow dynamic_call one per hit; the class is optional, so named
 
 
-# hot-script: per event, hands it to GSSimPropField
+# native-twin: GSSimPropField.push
 func push(id: int, impulse: Vector3, offset: Vector3 = Vector3.ZERO) -> void:
 	if _native != null:
 		_native.call(&"push", id, impulse, offset)  # perf-lint: allow dynamic_call one per hit; the class is optional, so named
 
 
-# hot-script: for a game's setup, never in a tick
+# hot-script: hook a game's setup reads it, never a tick
 ## The bodies by id.
 func bodies() -> Array[Body]:
 	return _bodies
 
 
-# hot-script: for a game's setup, never in a tick
+# hot-script: hook a game's setup reads it, never a tick
 func body_of(id: int) -> RigidBody3D:
 	return _bodies[id] if id >= 0 and id < _bodies.size() else null
 
 
-# hot-script: for a game's setup, never in a tick
+# hot-script: hook a game's setup reads it, never a tick
 ## The row prop [param id] was built from.
 func row_of(id: int) -> Dictionary:  # perf-lint: allow untyped_array rows as JSON gives them
 	return _rows[id] if id >= 0 and id < _rows.size() else {}
 
 
-# hot-script: for a game's setup, never in a tick
 ## The colour the pieces of prop [param id] have; transparent while nothing is drawn on it.
 func tint_of(id: int) -> Color:
 	return _tints[id] if id >= 0 and id < _tints.size() else Color.TRANSPARENT
 
 
-# hot-script: for a game's setup, never in a tick
+# hot-script: hook a game's setup reads it, never a tick
 ## The GSSimPropField itself: health_of, is_gone, is_burning, awake.
 func native() -> Object:
 	return _native
@@ -231,12 +228,12 @@ func native() -> Object:
 func reset() -> void:
 	if _native != null:
 		_native.call(&"reset")
-	_quiet()
+	_hide_looks()
 
 
 ## Takes the props away.
 func clear() -> void:
-	_quiet()
+	_hide_looks()
 	for body in _bodies:
 		if mirror != null and is_instance_valid(mirror) and mirror.has_method(&"remove_mover"):
 			mirror.call(&"remove_mover", body)
@@ -251,7 +248,7 @@ func clear() -> void:
 ## What a first explosion would compile, to be drawn once under a loading cover (GSLoadGate.warm_up).
 func warm_items() -> Array[Resource]:
 	var out: Array[Resource] = []
-	if draw and _drawn():
+	if draw and _make_looks():
 		out.append_array(look.warm_items())
 		out.append_array(debris.warm_items())
 	return out
@@ -264,7 +261,7 @@ func _exit_tree() -> void:
 		mirror.call(&"remove_mover", body)
 
 
-# hot-script: one call a frame for the whole field, GSSimPropField moves the copies
+# native-twin: GSSimPropField.play
 func _process(delta: float) -> void:
 	if _native == null or authoritative:
 		return
@@ -273,8 +270,7 @@ func _process(delta: float) -> void:
 		_tell()
 
 
-# hot-script: while a map loads
-func _start() -> bool:
+func _start_native() -> bool:
 	if _native != null:
 		return true
 	if not available():
@@ -335,11 +331,11 @@ func _explode(id: int, at: Vector3, by: int, along: Vector3, seed_value: int) ->
 	var row := _rows[id]
 	var how: Dictionary = Rows.phys_of(row).get("explode", {})  # perf-lint: allow untyped_array rows as JSON gives them
 	var radius := float(how.get("radius", 6.0))
-	if draw and _drawn():
+	if draw and _make_looks():
 		if draw_blast.is_valid():
 			draw_blast.call(at, radius)
 		else:
-			look.play(at, radius, blast_sound)
+			look.play_blast(at, radius, blast_sound)
 		if Rows.material_of(row) in ["metal", "other"]:
 			debris.burst(Transform3D(_bodies[id].global_basis.orthonormalized(), at), _bodies[id].extent, _tints[id], along, seed_value)
 		elif is_instance_valid(breaker):
@@ -347,8 +343,7 @@ func _explode(id: int, at: Vector3, by: int, along: Vector3, seed_value: int) ->
 	exploded.emit(id, at, float(how.get("damage", 150.0)), radius, float(how.get("force", 12.0)), by)
 
 
-# hot-script: per event, before a client effect
-func _drawn() -> bool:
+func _make_looks() -> bool:
 	if not is_inside_tree():
 		return false
 	if look == null:
@@ -382,11 +377,10 @@ func _put_out(id: int) -> void:
 		(fire as Node).call(&"put_out")
 
 
-# hot-script: when a map is cleared
-func _quiet() -> void:
+func _hide_looks() -> void:
 	for id: int in _fires.keys():
 		_put_out(id)
 	if look != null:
-		look.stop()
+		look.hide_blasts()
 	if debris != null:
-		debris.stop()
+		debris.hide_pieces()

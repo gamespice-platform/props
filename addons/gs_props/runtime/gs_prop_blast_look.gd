@@ -22,9 +22,8 @@ var _burnt: StandardMaterial3D = null
 
 
 ## Draws one of [param radius] metres (its damage radius) at [param at].
-# hot-script: once per explosion, client effect only
-func play(at: Vector3, radius: float, sound: AudioStream) -> void:
-	var one := _take()
+func play_blast(at: Vector3, radius: float, sound: AudioStream) -> void:
+	var one := _free_blast()
 	var power := clampf(radius / 6.0, 0.35, 4.0)
 	one.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * power), at)
 	one.visible = true
@@ -52,15 +51,14 @@ func play(at: Vector3, radius: float, sound: AudioStream) -> void:
 	one.set_meta(&"tween", t)
 
 
-# hot-script: when a map is cleared
-func stop() -> void:
+func hide_blasts() -> void:
 	for one in _sets:
 		one.visible = false
 		(one.get_node(^"Bang") as AudioStreamPlayer3D).stop()  # perf-lint: allow node_lookup once per explosion
 
 
 func warm_items() -> Array[Resource]:
-	_materials()
+	_blast_materials()
 	var out: Array[Resource] = []
 	for material: Material in [_puff, _glow, _streak, _burnt]:
 		var quad := QuadMesh.new()
@@ -69,8 +67,7 @@ func warm_items() -> Array[Resource]:
 	return out
 
 
-# hot-script: once per explosion, client effect only
-func _take() -> Node3D:
+func _free_blast() -> Node3D:
 	for one in _sets:
 		if not one.visible:
 			return one
@@ -84,27 +81,27 @@ func _take() -> Node3D:
 
 
 func _make() -> Node3D:
-	_materials()
+	_blast_materials()
 	var one := Node3D.new()
 	one.name = "Blast%d" % _sets.size()
 	one.visible = false
-	var fire := _emitter("Fireball", 34, 0.75, _glow, _ramp([0.0, 0.15, 0.5, 1.0],
+	var fire := _puff_emitter("Fireball", 34, 0.75, _glow, _puff_ramp([0.0, 0.15, 0.5, 1.0],
 			[Color(1, 0.95, 0.7), Color(1, 0.62, 0.18), Color(0.75, 0.2, 0.04, 0.7), Color(0.1, 0.05, 0.03, 0)]))
-	_throw(fire, 180.0, 2.0, 7.5, Vector3(0, 3.0, 0), 5.0)
-	_grow(fire, 1.1, 2.4, 0.45)
-	var smoke := _emitter("Smoke", 26, SMOKE_TIME * 0.9, _puff, _ramp([0.0, 0.08, 0.4, 1.0],
+	_throw_puffs(fire, 180.0, 2.0, 7.5, Vector3(0, 3.0, 0), 5.0)
+	_grow_puffs(fire, 1.1, 2.4, 0.45)
+	var smoke := _puff_emitter("Smoke", 26, SMOKE_TIME * 0.9, _puff, _puff_ramp([0.0, 0.08, 0.4, 1.0],
 			[Color(0.2, 0.1, 0.05, 0), Color(0.07, 0.06, 0.055, 0.85), Color(0.14, 0.135, 0.13, 0.55), Color(0.3, 0.3, 0.3, 0)]))
-	_throw(smoke, 75.0, 1.0, 5.5, Vector3(0, 1.3, 0), 1.6)
-	_grow(smoke, 1.6, 3.2, 0.35)
-	var dust := _emitter("Dust", 28, 1.8, _puff, _ramp([0.0, 0.1, 1.0],
+	_throw_puffs(smoke, 75.0, 1.0, 5.5, Vector3(0, 1.3, 0), 1.6)
+	_grow_puffs(smoke, 1.6, 3.2, 0.35)
+	var dust := _puff_emitter("Dust", 28, 1.8, _puff, _puff_ramp([0.0, 0.1, 1.0],
 			[Color(0.5, 0.45, 0.38, 0), Color(0.5, 0.45, 0.38, 0.45), Color(0.55, 0.5, 0.45, 0)]))
 	dust.direction = Vector3.RIGHT
-	_throw(dust, 180.0, 5.0, 9.0, Vector3(0, 0.3, 0), 5.0)
+	_throw_puffs(dust, 180.0, 5.0, 9.0, Vector3(0, 0.3, 0), 5.0)
 	dust.flatness = 1.0
-	_grow(dust, 0.9, 1.7, 0.4)
-	var sparks := _emitter("Sparks", 46, 1.1, _streak, _ramp([0.0, 0.5, 1.0],
+	_grow_puffs(dust, 0.9, 1.7, 0.4)
+	var sparks := _puff_emitter("Sparks", 46, 1.1, _streak, _puff_ramp([0.0, 0.5, 1.0],
 			[Color(1, 0.9, 0.6), Color(1, 0.5, 0.12), Color(0.6, 0.1, 0.0, 0)]))
-	_throw(sparks, 110.0, 8.0, 20.0, Vector3(0, -9.8, 0), 0.5)
+	_throw_puffs(sparks, 110.0, 8.0, 20.0, Vector3(0, -9.8, 0), 0.5)
 	sparks.particle_flag_align_y = true
 	(sparks.mesh as QuadMesh).size = Vector2(0.035, 0.5)
 	for p: CPUParticles3D in [fire, smoke, dust, sparks]:
@@ -134,7 +131,6 @@ func _make() -> Node3D:
 	return one
 
 
-# hot-script: once per explosion, client effect only
 func _scorch(one: Node3D, at: Vector3, power: float) -> bool:
 	var mark := one.get_node(^"Scorch") as MeshInstance3D
 	mark.visible = false
@@ -160,8 +156,7 @@ func _scorch(one: Node3D, at: Vector3, power: float) -> bool:
 	return false
 
 
-# hot-script: once per match, the first time it is drawn
-func _emitter(label: String, amount: int, life: float, material: Material, ramp: Gradient) -> CPUParticles3D:
+func _puff_emitter(label: String, amount: int, life: float, material: Material, ramp: Gradient) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = label
 	p.emitting = false
@@ -183,8 +178,7 @@ func _emitter(label: String, amount: int, life: float, material: Material, ramp:
 	return p
 
 
-# hot-script: once per match, the first time it is drawn
-func _throw(p: CPUParticles3D, spread: float, slow: float, fast: float, gravity: Vector3, damping: float) -> void:
+func _throw_puffs(p: CPUParticles3D, spread: float, slow: float, fast: float, gravity: Vector3, damping: float) -> void:
 	p.spread = spread
 	p.initial_velocity_min = slow
 	p.initial_velocity_max = fast
@@ -194,8 +188,7 @@ func _throw(p: CPUParticles3D, spread: float, slow: float, fast: float, gravity:
 	p.angle_max = 0.0 if p.name == &"Sparks" else 360.0
 
 
-# hot-script: once per match, the first time it is drawn
-func _grow(p: CPUParticles3D, small: float, large: float, from: float) -> void:
+func _grow_puffs(p: CPUParticles3D, small: float, large: float, from: float) -> void:
 	p.scale_amount_min = small
 	p.scale_amount_max = large
 	var curve := Curve.new()
@@ -205,31 +198,28 @@ func _grow(p: CPUParticles3D, small: float, large: float, from: float) -> void:
 	p.scale_amount_curve = curve
 
 
-# hot-script: once per match, the first time it is drawn
-func _ramp(at: Array[float], colours: Array[Color]) -> Gradient:
+func _puff_ramp(at: Array[float], colours: Array[Color]) -> Gradient:
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array(at)
 	ramp.colors = PackedColorArray(colours)
 	return ramp
 
 
-# hot-script: once per match, the first time it is drawn
-func _materials() -> void:
+func _blast_materials() -> void:
 	if _puff != null:
 		return
-	var soft := _cloud()
-	_puff = _material(soft, BaseMaterial3D.BLEND_MODE_MIX)
-	_glow = _material(soft, BaseMaterial3D.BLEND_MODE_ADD)
-	_streak = _material(null, BaseMaterial3D.BLEND_MODE_ADD)
+	var soft := _puff_picture()
+	_puff = _blast_material(soft, BaseMaterial3D.BLEND_MODE_MIX)
+	_glow = _blast_material(soft, BaseMaterial3D.BLEND_MODE_ADD)
+	_streak = _blast_material(null, BaseMaterial3D.BLEND_MODE_ADD)
 	_streak.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
 	_streak.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_burnt = _material(soft, BaseMaterial3D.BLEND_MODE_MIX)
+	_burnt = _blast_material(soft, BaseMaterial3D.BLEND_MODE_MIX)
 	_burnt.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
 	_burnt.albedo_color = Color(0.02, 0.018, 0.015, 0.9)
 
 
-# hot-script: once per match, the first time it is drawn
-func _material(texture: Texture2D, blend: BaseMaterial3D.BlendMode) -> StandardMaterial3D:
+func _blast_material(texture: Texture2D, blend: BaseMaterial3D.BlendMode) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -241,9 +231,8 @@ func _material(texture: Texture2D, blend: BaseMaterial3D.BlendMode) -> StandardM
 	return m
 
 
-# hot-script: once per match, the first time it is drawn
 ## A soft, lumpy puff, made here so the addon ships no picture.
-func _cloud() -> ImageTexture:
+func _puff_picture() -> ImageTexture:
 	var noise := FastNoiseLite.new()
 	noise.seed = 7
 	noise.frequency = 0.05

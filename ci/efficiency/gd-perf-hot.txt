@@ -9,5 +9,11 @@ addons/gs_props/toys/gs_prop_toy.gd
 cold+: _rebuild_live
 # Physics props of a map: run while a map loads, never in a tick.
 cold+: add_prop|warm_items|_fallback|_middle|_outlines|boxes_of|def_of|material_of|meshes_of|solid_of
+cold+: available|_start_native|_take_tint|basis_of|drawn_box|phys_of|surface_of|tint_of
 # Physics props: once for a thing that happened (a prop broke, burns or blew up, somebody joined).
 cold+: _tell|_explode|_burn|_put_out|_scorch|burst|_make|blast|ignite|snapshot
+cold+: play_blast|_free_blast|_free_piece|_throw_piece|_any_way|_park_pieces|_rest_piece|_piece_metal
+# Their models, particles and pictures: made once a match, under the loading cover.
+cold+: _make_looks|_blast_materials?|_puff_(emitter|ramp|picture)|_(throw|grow)_puffs|_piece_meshes|_(panel|disc)_mesh
+# Physics props: when a map is cleared or a round starts again, and the count a test reads.
+cold+: _hide_looks|hide_blasts|hide_pieces|live_count

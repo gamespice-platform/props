@@ -26,44 +26,41 @@ var _metals := {}
 
 ## Throws the pieces of a barrel of [param size] at [param from] (its middle and turn). [param along] is where the hit that did it
 ## went, which the pieces lean to. A [param tint] with no alpha is bare metal.
-# hot-script: once per explosion, client effect only
 func burst(from: Transform3D, size: Vector3, tint: Color, along: Vector3, seed_value: int) -> void:
-	_meshes()
+	_piece_meshes()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var metal := _metal(tint)
+	var metal := _piece_metal(tint)
 	_turn += 1
 	var thrown: Array[RigidBody3D] = []
 	var lean := along.normalized() * 2.0
 	var up := from.basis.y
 	# The lid goes like a shell, along the barrel's own axis.
-	var lid := _take(_lid, metal, size, Vector3(size.x, 0.06, size.z))
-	_go(lid, from.translated_local(Vector3(0, size.y * 0.5, 0)), up * rng.randf_range(9.0, 15.0) + _any(rng) * 2.0 + lean, rng, 9.0)
+	var lid := _free_piece(_lid, metal, size, Vector3(size.x, 0.06, size.z))
+	_throw_piece(lid, from.translated_local(Vector3(0, size.y * 0.5, 0)), up * rng.randf_range(9.0, 15.0) + _any_way(rng) * 2.0 + lean, rng, 9.0)
 	thrown.append(lid)
-	var bottom := _take(_bottom, metal, size, Vector3(size.x, size.y * 0.18, size.z))
-	_go(bottom, from.translated_local(Vector3(0, size.y * -0.41, 0)), up * rng.randf_range(1.0, 4.0) + _any(rng) * 3.0 + lean, rng, 6.0)
+	var bottom := _free_piece(_bottom, metal, size, Vector3(size.x, size.y * 0.18, size.z))
+	_throw_piece(bottom, from.translated_local(Vector3(0, size.y * -0.41, 0)), up * rng.randf_range(1.0, 4.0) + _any_way(rng) * 3.0 + lean, rng, 6.0)
 	thrown.append(bottom)
 	var start := rng.randf() * TAU
 	for i in PANELS:
 		var angle := start + TAU * i / PANELS
 		var out := from.basis * Vector3(sin(angle), 0, cos(angle))
-		var panel := _take(_panels[i], metal, size, Vector3(size.x * 0.62, size.y * 0.7, 0.08))
+		var panel := _free_piece(_panels[i], metal, size, Vector3(size.x * 0.62, size.y * 0.7, 0.08))
 		var place := from * Transform3D(Basis(Vector3.UP, angle), Vector3(sin(angle) * size.x, 0, cos(angle) * size.z) * 0.5)
-		_go(panel, place, out * rng.randf_range(6.0, 13.0) + Vector3.UP * rng.randf_range(2.0, 7.0) + lean, rng, 14.0)
+		_throw_piece(panel, place, out * rng.randf_range(6.0, 13.0) + Vector3.UP * rng.randf_range(2.0, 7.0) + lean, rng, 14.0)
 		thrown.append(panel)
 	var turn := _turn
 	var t := create_tween()
 	t.tween_interval(maxf(keep, 0.1))
-	t.tween_callback(_park.bind(thrown, turn))
+	t.tween_callback(_park_pieces.bind(thrown, turn))
 
 
-# hot-script: when a map is cleared
-func stop() -> void:
+func hide_pieces() -> void:
 	for i in _pieces.size():
-		_rest(i)
+		_rest_piece(i)
 
 
-# hot-script: for tests and a console, never in a tick
 ## How many pieces are out.
 func live_count() -> int:
 	var n := 0
@@ -73,23 +70,21 @@ func live_count() -> int:
 
 
 func warm_items() -> Array[Resource]:
-	_meshes()
+	_piece_meshes()
 	var mesh := _lid.duplicate() as ArrayMesh
-	mesh.surface_set_material(0, _metal(Color.TRANSPARENT))
+	mesh.surface_set_material(0, _piece_metal(Color.TRANSPARENT))
 	return [mesh]
 
 
-# hot-script: once per explosion, when its pieces are done
-func _park(thrown: Array[RigidBody3D], turn: int) -> void:
+func _park_pieces(thrown: Array[RigidBody3D], turn: int) -> void:
 	for piece in thrown:
 		var i: int = piece.get_meta(&"slot")
 		# Taken for a later burst since.
 		if _busy[i] == turn:
-			_rest(i)
+			_rest_piece(i)
 
 
-# hot-script: once per explosion, when its pieces are done
-func _rest(i: int) -> void:
+func _rest_piece(i: int) -> void:
 	var piece := _pieces[i]
 	_busy[i] = 0
 	piece.visible = false
@@ -97,8 +92,7 @@ func _rest(i: int) -> void:
 	piece.collision_mask = 0
 
 
-# hot-script: a few per explosion, client effect only
-func _take(mesh: Mesh, material: Material, size: Vector3, solid: Vector3) -> RigidBody3D:
+func _free_piece(mesh: Mesh, material: Material, size: Vector3, solid: Vector3) -> RigidBody3D:
 	var i := _busy.find(0)
 	if i < 0:
 		if pieces_max > 0 and _pieces.size() >= pieces_max:
@@ -140,25 +134,22 @@ func _make(i: int) -> RigidBody3D:
 	return piece
 
 
-# hot-script: a few per explosion, client effect only
-func _go(piece: RigidBody3D, at: Transform3D, velocity: Vector3, rng: RandomNumberGenerator, spin: float) -> void:
+func _throw_piece(piece: RigidBody3D, at: Transform3D, velocity: Vector3, rng: RandomNumberGenerator, spin: float) -> void:
 	piece.collision_mask = walls
 	piece.global_transform = at.orthonormalized()
 	piece.freeze = false
 	piece.sleeping = false
 	piece.linear_velocity = velocity
-	piece.angular_velocity = _any(rng) * spin
+	piece.angular_velocity = _any_way(rng) * spin
 	piece.visible = true
 	piece.reset_physics_interpolation()
 
 
-# hot-script: a few per explosion, client effect only
-func _any(rng: RandomNumberGenerator) -> Vector3:
+func _any_way(rng: RandomNumberGenerator) -> Vector3:
 	return Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
 
 
-# hot-script: once per colour of barrel
-func _metal(tint: Color) -> StandardMaterial3D:
+func _piece_metal(tint: Color) -> StandardMaterial3D:
 	var colour := Color(0.42, 0.4, 0.38) if tint.a <= 0.0 else tint
 	var key := colour.to_rgba32()
 	if not _metals.has(key):
@@ -172,22 +163,20 @@ func _metal(tint: Color) -> StandardMaterial3D:
 	return _metals[key]
 
 
-# hot-script: once per match, the first time it is drawn
 ## Unit pieces (a barrel 1 wide, 1 high), scaled to the prop.
-func _meshes() -> void:
+func _piece_meshes() -> void:
 	if _lid != null:
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	_lid = _disc(0.03, rng)
-	_bottom = _disc(0.18, rng)
+	_lid = _disc_mesh(0.03, rng)
+	_bottom = _disc_mesh(0.18, rng)
 	for i in PANELS:
-		_panels.append(_panel(rng))
+		_panels.append(_panel_mesh(rng))
 
 
-# hot-script: once per match, the first time it is drawn
 ## A quarter of the wall about its own middle (+Z outward), ragged at every edge and curled open.
-func _panel(rng: RandomNumberGenerator) -> ArrayMesh:
+func _panel_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var half := PI / PANELS
@@ -212,9 +201,8 @@ func _panel(rng: RandomNumberGenerator) -> ArrayMesh:
 	return st.commit()
 
 
-# hot-script: once per match, the first time it is drawn
 ## An end of the barrel: a dented disc about its own middle with a torn rim [param tall] high.
-func _disc(tall: float, rng: RandomNumberGenerator) -> ArrayMesh:
+func _disc_mesh(tall: float, rng: RandomNumberGenerator) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var sides := 18
