@@ -119,6 +119,10 @@ static func _fallback(row: Dictionary, node: Node3D, turn: Basis) -> Dictionary:
 	var raw: Variant = row.get("size")
 	if raw is Array and (raw as Array).size() == 3:
 		size = Vector3(raw[0], raw[1], raw[2])
+	elif (raw is float or raw is int) and float(raw) > 0.0:
+		# A converted map has the drawn prop's longest side, before its scale.
+		var scale := float(row.get("scale", 1.0))
+		size = Vector3.ONE * float(raw) * (scale if scale > 0.0 else 1.0)
 	var at := Vector3.ZERO
 	var place: Variant = row.get("at")
 	if place is Array and (place as Array).size() == 3:

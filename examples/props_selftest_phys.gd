@@ -24,6 +24,9 @@ func _test_phys_rows() -> void:
 	var plain := rows.solid_of(row, {})
 	_check(plain["size"].is_equal_approx(Vector3(2.0, 1.0, 0.5)) and plain["transform"].origin.is_equal_approx(Vector3(1.0, 2.5, 3.0)),
 		"a row with no stand-in stands on its place", str(plain))
+	var side := rows.solid_of({"at": [1.0, 2.0, 3.0], "size": 0.8, "scale": 1.5}, {})
+	_check(side["size"].is_equal_approx(Vector3.ONE * 1.2) and side["transform"].origin.is_equal_approx(Vector3(1.0, 2.6, 3.0)),
+		"a size of one number is the longest side, times the scale", str(side))
 	var boxes := GSPropPhysField.boxes_of([[9, 9, 9, 1, 1, 1], [4, 1, 0, 1, 2, 1, 30]], [1, 7])
 	var solid := rows.solid_of(row, {"boxes": boxes})
 	_check(boxes.size() == 1 and solid["size"].is_equal_approx(Vector3(1.0, 2.0, 1.0))

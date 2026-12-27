@@ -9,13 +9,13 @@ Everything per tick runs in GameSpice Sim (`GSSimPropField`, Sim API 165). Godot
 The game document's `phys_props`. **The order is the network id**, so both ends build every row and no one skips any.
 
 ```
-{"model", "at": [x,y,z], "yaw", "angles", "scale", "size": [x,y,z], "skin", "stand_in", "drop": [indices],
+{"model", "at": [x,y,z], "yaw", "angles", "scale", "size": metres or [x,y,z], "skin", "stand_in", "drop": [indices],
  "phys": {"kind", "mass": kg, "health": 0 = unbreakable, "material": "metal|wood|plastic|glass|stone|other",
           "frozen": true = fixed until damaged or blasted,
           "explode": {"damage", "radius", "force"}}}      absent = does not explode
 ```
 
-`drop` names entries of the document's own static collision list that are this prop. Leave them out of the static world, or there is an invisible wall where the prop was. The body's shape is the first of these that exists: the stand-in's `boxes` and `hulls`, the drawn node's box, the row's `size` standing on `at`.
+`drop` names entries of the document's own static collision list that are this prop. Leave them out of the static world, or there is an invisible wall where the prop was. The body's shape is the first of these that exists: the stand-in's `boxes` and `hulls`, the drawn node's box, the row's `size` standing on `at`. A `size` of one number, which is what the converter writes, is the drawn longest side before `scale`, so it gives a cube. Give a server and its clients the same `boxes` or `hulls`: a box measured from a model that only one of them loaded makes two different bodies.
 
 ## Wiring a game
 
