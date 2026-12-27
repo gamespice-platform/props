@@ -62,7 +62,7 @@ static func boxes_of(solid: Array, drop: Array) -> Array[Dictionary]:  # perf-li
 
 ## The body of a row, in the map's space: {transform, size, shapes: [{shape, transform}]}, the shapes in the body's own.
 ## [param stand_in] has `boxes` ({size, transform}) and `hulls` (points), both in the map's space; with neither it is the
-## drawn node's box, and with no node the row's `size` standing on its place.
+## drawn node's box, and with no node the row's `size` standing on its place (or round its `middle`, when it has one).
 static func solid_of(row: Dictionary, stand_in: Dictionary) -> Dictionary:  # perf-lint: allow untyped_array rows as JSON gives them, read once at load
 	var boxes: Array = stand_in.get("boxes", [])  # perf-lint: allow untyped_array rows as JSON gives them, read once at load
 	var hulls: Array = stand_in.get("hulls", [])  # perf-lint: allow untyped_array rows as JSON gives them, read once at load
@@ -123,6 +123,9 @@ static func _fallback(row: Dictionary, node: Node3D, turn: Basis) -> Dictionary:
 		# A converted map has the drawn prop's longest side, before its scale.
 		var scale := float(row.get("scale", 1.0))
 		size = Vector3.ONE * float(raw) * (scale if scale > 0.0 else 1.0)
+	var middle: Variant = row.get("middle")
+	if middle is Array and (middle as Array).size() == 3:
+		return {"size": size, "transform": Transform3D(turn, Vector3(middle[0], middle[1], middle[2]))}
 	var at := Vector3.ZERO
 	var place: Variant = row.get("at")
 	if place is Array and (place as Array).size() == 3:

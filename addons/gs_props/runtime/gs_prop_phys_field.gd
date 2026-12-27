@@ -116,9 +116,19 @@ func add_prop(row: Dictionary, stand_in: Dictionary = {}) -> int:  # perf-lint: 
 	_bodies.append(body)
 	_rows.append(row)
 	_tints.append(Rows.tint_of(node, _seen) if draw and Rows.phys_of(row).get("explode") is Dictionary else Color.TRANSPARENT)
+	if draw and _tints[-1].a == 0.0 and Rows.phys_of(row).get("explode") is Dictionary:
+		body.child_entered_tree.connect(_take_tint.bind(body))
 	if mirror != null and mirror.has_method(&"add_mover"):
 		mirror.call(&"add_mover", body)
 	return body.id
+
+
+# hot-script: once per explosive prop, as its model is hung on it; never in a tick
+## A game may hang the drawn prop on its body after [method build] (a world that arrives later): its pieces have its colour too.
+func _take_tint(child: Node, body: Body) -> void:
+	var id := body.id
+	if child is Node3D and id >= 0 and id < _tints.size() and _bodies[id] == body and _tints[id].a == 0.0 and _fires.get(id) != child:
+		_tints[id] = Rows.tint_of(child as Node3D, _seen)
 
 
 # hot-script: one call a tick for the whole field, the work is GSSimPropField's
@@ -197,6 +207,18 @@ func bodies() -> Array[Body]:
 # hot-script: for a game's setup, never in a tick
 func body_of(id: int) -> RigidBody3D:
 	return _bodies[id] if id >= 0 and id < _bodies.size() else null
+
+
+# hot-script: for a game's setup, never in a tick
+## The row prop [param id] was built from.
+func row_of(id: int) -> Dictionary:  # perf-lint: allow untyped_array rows as JSON gives them
+	return _rows[id] if id >= 0 and id < _rows.size() else {}
+
+
+# hot-script: for a game's setup, never in a tick
+## The colour the pieces of prop [param id] have; transparent while nothing is drawn on it.
+func tint_of(id: int) -> Color:
+	return _tints[id] if id >= 0 and id < _tints.size() else Color.TRANSPARENT
 
 
 # hot-script: for a game's setup, never in a tick
@@ -349,8 +371,8 @@ func _burn(id: int) -> void:
 		return
 	var size := _bodies[id].extent
 	var fire: Node3D = _fire.call(&"area", maxf(size.x, size.z) * 0.45, size.y * 1.4)
-	_bodies[id].add_child(fire)
 	_fires[id] = fire
+	_bodies[id].add_child(fire)
 
 
 func _put_out(id: int) -> void:

@@ -27,6 +27,8 @@ func _test_phys_rows() -> void:
 	var side := rows.solid_of({"at": [1.0, 2.0, 3.0], "size": 0.8, "scale": 1.5}, {})
 	_check(side["size"].is_equal_approx(Vector3.ONE * 1.2) and side["transform"].origin.is_equal_approx(Vector3(1.0, 2.6, 3.0)),
 		"a size of one number is the longest side, times the scale", str(side))
+	var mid := rows.solid_of({"at": [1.0, 2.0, 3.0], "middle": [1.0, 5.0, 3.0], "size": [1.0, 2.0, 1.0]}, {})
+	_check(mid["transform"].origin.is_equal_approx(Vector3(1.0, 5.0, 3.0)), "a row's middle is where its box is", str(mid))
 	var boxes := GSPropPhysField.boxes_of([[9, 9, 9, 1, 1, 1], [4, 1, 0, 1, 2, 1, 30]], [1, 7])
 	var solid := rows.solid_of(row, {"boxes": boxes})
 	_check(boxes.size() == 1 and solid["size"].is_equal_approx(Vector3(1.0, 2.0, 1.0))
@@ -62,7 +64,7 @@ func _test_phys_field() -> void:
 		await _check_phys_play(host, copy)
 	else:
 		_check(host.get_child_count() == 0 and host.snapshot().is_empty(), "off: no node, no packet")
-		for i in 8:
+		for i in 9:
 			_check(true, "off: nothing to play (%d)" % i)
 	host.clear()
 	copy.clear()
@@ -74,6 +76,7 @@ func _test_phys_field() -> void:
 
 func _check_phys_play(host: GSPropPhysField, copy: GSPropPhysField) -> void:
 	await _phys_ticks(host, 10, PackedVector3Array(), PackedVector3Array())
+	_check(_check_late_tint(copy), "a barrel drawn after build colours its pieces, a crate and the flames do not", str(copy.tint_of(1)))
 	var crate := host.body_of(0)
 	var start := crate.global_position
 	for i in 40:
@@ -117,6 +120,18 @@ func _check_phys_play(host: GSPropPhysField, copy: GSPropPhysField) -> void:
 	await _phys_ticks(host, 2, PackedVector3Array(), PackedVector3Array())
 	_check(not host.body_of(1).call(&"is_broken") and host.body_of(1).visible and crate.global_position.distance_to(start) < 0.1,
 		"a new round has every prop back", str(crate.global_position - start))
+
+
+func _check_late_tint(copy: GSPropPhysField) -> bool:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.8, 0.1, 0.1)
+	for id in [0, 1]:
+		var drawn := MeshInstance3D.new()
+		drawn.mesh = BoxMesh.new()
+		(drawn.mesh as BoxMesh).material = paint
+		copy.body_of(id).add_child(drawn)
+	return copy.tint_of(1).is_equal_approx(paint.albedo_color) and copy.tint_of(0).a == 0.0 and copy.tint_of(2).a == 0.0 \
+		and copy.row_of(1).get("model") == "crate"
 
 
 func _phys_field(authoritative: bool) -> GSPropPhysField:

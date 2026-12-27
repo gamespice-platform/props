@@ -59,7 +59,7 @@ Wind acts by the prop's area and mass, only on props in the open. Bodies are in 
 
 ## The look
 
-On a machine that draws: a fireball, smoke, dust, sparks, a flash, the stock blast sound and a scorch on the ground, pooled; a flame on a burning barrel (GameSpice FX, when there). A metal prop throws its lid, bottom and four torn panels in its own colour, from the event's seed, so every client sees much the same. They are only drawn: they hurt and block nobody.
+On a machine that draws: a fireball, smoke, dust, sparks, a flash, the stock blast sound and a scorch on the ground, pooled; a flame on a burning barrel (GameSpice FX, when there). A metal prop throws its lid, bottom and four torn panels in its own colour, from the event's seed, so every client sees much the same. The colour is the drawn prop's, read when it is hung on its body, in `build` or later (`body_of(id).add_child(model)`); `tint_of(id)` tells it. They are only drawn: they hurt and block nobody.
 
 - `draw_blast(at, radius)` draws the game's own explosion instead; the pieces still fly.
 - `breaker` is a `GSFxBreak` for what is not metal.
