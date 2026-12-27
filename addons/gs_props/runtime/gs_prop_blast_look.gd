@@ -40,7 +40,7 @@ func play_blast(at: Vector3, radius: float, sound: AudioStream) -> void:
 		bang.pitch_scale = randf_range(0.92, 1.06)
 		bang.play()
 	var marked := _scorch(one, at, power)
-	var old: Variant = one.get_meta(&"tween", null)
+	var old: Variant = one.get_meta(&"tween") if one.has_meta(&"tween") else null
 	if old is Tween:
 		(old as Tween).kill()
 	var t := one.create_tween()
