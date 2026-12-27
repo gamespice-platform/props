@@ -2,7 +2,7 @@
 
 `GSPropPhysField` is the node a game adds to make a map's crates, barrels and furniture move: people push them and stand behind them, shots knock them about, blasts throw them, and a prop with `explode` blows up and sets off its neighbours.
 
-Everything per tick runs in GameSpice Sim (`GSSimPropField`, Sim API 151). Godot's `RigidBody3D` is the solver. Without that class `GSPropPhysField.available()` is false: a game then keeps its static props and drops nothing.
+Everything per tick runs in GameSpice Sim (`GSSimPropField`, Sim API 161). Godot's `RigidBody3D` is the solver. Without that class `GSPropPhysField.available()` is false: a game then keeps its static props and drops nothing.
 
 ## The rows
 
