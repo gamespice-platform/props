@@ -15,6 +15,8 @@ The game document's `phys_props`. **The order is the network id**, so both ends 
           "explode": {"damage", "radius", "force"}}}      absent = does not explode
 ```
 
+`angles` is `[pitch, yaw, roll]` in Source degrees, only on a tilted prop; the turn is taken from `yaw` and its pitch and roll.
+
 `drop` names entries of the document's own static collision list that are this prop. Leave them out of the static world, or there is an invisible wall where the prop was. The body's shape is the first of these that exists: the stand-in's `boxes` and `hulls`, the drawn node's box, the row's `size` standing on `at`. A `size` of one number, which is what the converter writes, is the drawn longest side before `scale`, so it gives a cube. Give a server and its clients the same `boxes` or `hulls`: a box measured from a model that only one of them loaded makes two different bodies.
 
 ## Wiring a game

@@ -27,6 +27,9 @@ func _test_phys_rows() -> void:
 	var side := rows.solid_of({"at": [1.0, 2.0, 3.0], "size": 0.8, "scale": 1.5}, {})
 	_check(side["size"].is_equal_approx(Vector3.ONE * 1.2) and side["transform"].origin.is_equal_approx(Vector3(1.0, 2.6, 3.0)),
 		"a size of one number is the longest side, times the scale", str(side))
+	var tipped := rows.basis_of({"yaw": 90.0, "angles": [90.0, 90.0, 0.0]})
+	_check((tipped * Vector3.RIGHT).is_equal_approx(Vector3.DOWN) and rows.basis_of({"angles": 3}).is_equal_approx(Basis.IDENTITY),
+		"a tilted row's pitch tips its front down", str(tipped))
 	var mid := rows.solid_of({"at": [1.0, 2.0, 3.0], "middle": [1.0, 5.0, 3.0], "size": [1.0, 2.0, 1.0]}, {})
 	_check(mid["transform"].origin.is_equal_approx(Vector3(1.0, 5.0, 3.0)), "a row's middle is where its box is", str(mid))
 	var boxes := GSPropPhysField.boxes_of([[9, 9, 9, 1, 1, 1], [4, 1, 0, 1, 2, 1, 30]], [1, 7])

@@ -43,7 +43,12 @@ static func surface_of(row: Dictionary) -> PhysicsMaterial:  # perf-lint: allow 
 
 # hot-script: while a map loads, once per prop
 static func basis_of(row: Dictionary) -> Basis:  # perf-lint: allow untyped_array rows as JSON gives them, read once at load
-	return Basis(Vector3.UP, deg_to_rad(float(row.get("yaw", 0.0))))
+	var yaw := Basis(Vector3.UP, deg_to_rad(float(row.get("yaw", 0.0))))
+	var angles: Variant = row.get("angles")
+	if not angles is Array or (angles as Array).size() != 3:
+		return yaw
+	# [pitch, yaw, roll] in Source degrees, as the converter writes a tilted prop (GameSpice Map's tilt_basis).
+	return yaw * Basis(Vector3.FORWARD, deg_to_rad(float(angles[0]))) * Basis(Vector3.RIGHT, deg_to_rad(float(angles[2])))
 
 
 ## The boxes of a game's own static list ([code][x, y, z, sx, sy, sz, yaw][/code]) that a row's `drop` names.
