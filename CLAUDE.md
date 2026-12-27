@@ -18,6 +18,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | [docs/models.md](docs/models.md) | `GSPropModel`, `GSPropFolder`: a `.glb` and an optional JSON sidecar becoming a prop, and what is refused |
 | [docs/pieces.md](docs/pieces.md) | `GSPropPieces`, a map prop's collision, a game's measuring tool |
 | [docs/toys.md](docs/toys.md) | anything in `toys/`, or a game placing or replicating toys |
+| [docs/phys-props.md](docs/phys-props.md) | `GSPropPhysField`, a map's physics props, exploding barrels |
 | [docs/history.md](docs/history.md) | the bugs, and how each looked |
 
 ## Layout
@@ -25,7 +26,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | Path | What |
 | --- | --- |
 | `addons/gs_props/core/` | `GSPropDef` (scene, size, mass, cost, entitlement, damage numbers), `GSPropInstance`, `GSPropCatalogue` (the JSON an operator edits), `GSPropLimits` (a layered `GSConfig`), `GSPropPieces` (collision shaped like the model), `GSPropModel` (measure a model into an extent and one convex hull), `GSPropFolder` (a folder of models into a catalogue) |
-| `addons/gs_props/runtime/` | `GSPropSpawner` (the node a game adds), `GSPropDamage`, `GSPropCarry`, `GSPropIO`, `GSPropPaneImpacts` (pane impacts swept from last tick's fast movers, native via GameSpice Sim); road hazards `GSPropBridge` (a deck that sags and falls, with a mirror mode), `GSPropRubble`, `GSPropLedge` (a rock outcrop pinching a road to a ledge) |
+| `addons/gs_props/runtime/` | `GSPropPhysField` (a map's physics props, run in GameSpice Sim), `GSPropSpawner` (the node a game adds), `GSPropDamage`, `GSPropCarry`, `GSPropIO`, `GSPropPaneImpacts` (pane impacts swept from last tick's fast movers, native via GameSpice Sim); road hazards `GSPropBridge` (a deck that sags and falls, with a mirror mode), `GSPropRubble`, `GSPropLedge` (a rock outcrop pinching a road to a ledge) |
 | `addons/gs_props/hunt/` | `GSPropDisguiseRules`, `GSPropDisguise`, `GSPropTaunts` |
 | `addons/gs_props/tools/` | `GSPropTool` (reach, targeting, `may_act_on`), `GSPhysGun`, `GSGravGun`, `GSToolView` (the first-person model of a held tool or toy, API 8) |
 | `addons/gs_props/toys/` | `GSPropBodyCatalogue` (18 stock toys over 16 kinds, retuned from JSON), `GSPropBodyBox` (a map's toys, the awake cap, push/stand/use/hit/launch), `GSPropBody` (one, its bodies and look; the per-kind builders are its base script `gs_prop_toy_parts.gd`, no `class_name`), `GSPropBodyRules` (`sv_physprops*` (`sv_toys*` kept as aliases)), `GSPropBodySounds` (+ `sounds/`, CC0), `GSPropBodyLook` (code meshes, plus optional glb looks from `toys/models/`, built by `art-src/build_toy_models.py`) |
@@ -70,6 +71,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 - A hit scan asks `shot` first (a toy's index or -1); the push is a speed from the damage given to a toy of up to 3 kg, never the damage as an impulse (a ball flew at 40 m/s). [toys](docs/toys.md#shots-and-blasts)
 - A roundabout carries its riders by `carry_for` after the move on every end (a rotation about the hub, never the rim speed along a tangent); a client measures the spin from the poses, as it is not sent. [toys](docs/toys.md#a-roundabout-carries-its-riders)
 - The selftest's toys are turned 20 degrees and a hundred metres up: aligned axes hid the hinge bug, and a crate left falling by an earlier section flung a tyre 300 m. [toys](docs/toys.md#testing)
+- `GSPropPhysField` only builds, draws and tells; everything per tick is GSSimPropField's. A prop's index in `phys_props` is its network id, so no end may skip a row. [phys-props](docs/phys-props.md)
 - `GSPropPieces.measure` is tool time only (V-HACD, seconds per model, maybe absent from an export template); the game ships `encode`d pieces and both ends build from them. One decomposition per material, or a leaf clump and the trunk become one hull. [pieces](docs/pieces.md)
 
 ## Where a game plugs in
@@ -97,6 +99,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | A prop in a 2D world | `GSPropSpawner.spawn_2d`. See game-hungario |
 | A map prop's collision shaped like its model | `GSPropPieces.measure` in the game's measuring tool, `decode` + `shapes` at run time. See game-hide-n-seek |
 | Toys on a map | `GSPropBodyBox` with the game's collision bits, `build(placements)`; per tick `push_from`/`stand_on`/`advance`, the use key's `aimed` + `use`, shots' `hit`, `launch_for` in movement; replicate `state_transform`/`on`/`count`. See game-hide-n-seek |
+| A map's crates and barrels | `GSPropPhysField`: `build(rows, stand_ins)`, one `step` a tick, `send` + `publish`, `receive`, `exploded` into the game's explosion |
 | A new toy, or a stock one retuned | `GSPropBodyCatalogue.merge` / `merge_json` |
 | How many toys simulate, whether there are any | `GSPropBodyRules` (`sv_physprops`, `sv_physprops_awake`, `sv_physprops_push`; the old `sv_toys*` names are aliases), `bind_cvars` on the server, `follow_cvars` on a client |
 

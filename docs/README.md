@@ -10,4 +10,5 @@ The reasoning behind the sandbox layer, one subject per file. [CLAUDE.md](../CLA
 | [pieces.md](pieces.md) | `GSPropPieces`: collision shaped like the model, why it is measured offline, what it costs |
 | [hunt.md](hunt.md) | `GSPropDisguise` and `GSPropTaunts`, for players hiding as props |
 | [toys.md](toys.md) | The toy catalogue: placed by data, loose, driven and fixed kinds, replication by state and a use counter, the launchers, the awake cap, footprints |
+| [phys-props.md](phys-props.md) | `GSPropPhysField`: a map's crates and exploding barrels, what a game wires, the rows, the packets, the look |
 | [history.md](history.md) | The bugs, and how each looked |
