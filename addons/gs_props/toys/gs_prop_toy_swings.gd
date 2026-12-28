@@ -1,12 +1,15 @@
 class_name GSPropBodySwings
 extends Node
 ## The hinged toys of a [GSPropBodyBox] (swings, bags, see-saws, wobbly platforms, roundabouts), swung by GameSpice
-## Sim's GSSimToySwings in one call a tick. A toy whose script overrides a hook swings itself, in
-## [method GSPropBody._physics_process]. The box adds this node after its toys, so all move at the same point of the tick.
+## Sim's GSSimToySwings in one call a tick. A toy's own `_axes` is read when it is taken on, and its own `_turn` or
+## `_pose` poses it; one with a `_physics_process` of its own is left to it. The box adds this node after its toys, so
+## all move at the same point of the tick.
 
 const NATIVE_CLASS := &"GSSimToySwings"
-## A toy whose script overrides one of these swings itself.
-const HOOKS: PackedStringArray = ["_physics_process", "_axes", "_turn", "_pose"]
+## A toy whose script has this swings itself.
+const TICK: PackedStringArray = ["_physics_process"]
+## A toy whose script overrides one of these is posed by it.
+const POSE: PackedStringArray = ["_turn", "_pose"]
 
 var _kernel: RefCounted = null
 var _toys: Array[GSPropBody] = []
@@ -14,16 +17,16 @@ var _toys: Array[GSPropBody] = []
 
 ## Takes on [param toy], a driven toy just built. Its size, mass and gravity are read now.
 func take(toy: GSPropBody) -> void:
-	if toy.body == null or GSNativeHooks.overridden(toy, GSPropBody, HOOKS, "a hinged toy"):
+	if toy.body == null or GSNativeHooks.overridden(toy, GSPropBody, TICK, "a hinged toy"):
 		return
 	_toys.append(toy)
-	if _kernel == null and ClassDB.class_exists(NATIVE_CLASS):
-		_kernel = ClassDB.instantiate(NATIVE_CLASS)
+	if _kernel == null:
+		_kernel = GSNativeHooks.make(NATIVE_CLASS, "swings, see-saws and roundabouts stand still")
 	if _kernel != null:
 		_hand_over(toy)
 
 
-## Lets [param toy] go; it swings itself again.
+## Lets [param toy] go; it stands still until it is taken on again.
 func drop(toy: GSPropBody) -> void:
 	_toys.erase(toy)
 	_hand_back(toy)
@@ -47,8 +50,9 @@ func _physics_process(delta: float) -> void:
 func _hand_over(toy: GSPropBody) -> void:
 	if toy._row >= 0:
 		return
-	var row: int = _kernel.call(&"add", toy, toy.body, toy.kind, PackedVector3Array([toy._size, toy._pivot, toy._hang]),
-		PackedFloat64Array([toy._damp, toy._mass, toy._limit, toy.gravity]))  # perf-lint: allow dynamic_call GameSpice Sim is optional, so its class is not typed
+	var row: int = _kernel.call(&"add", toy, toy.body, toy.kind, PackedVector3Array([toy._size, toy._pivot, toy._hang, toy._axes()]),
+		PackedFloat64Array([toy._damp, toy._mass, toy._limit, toy.gravity]),
+		GSNativeHooks.overridden(toy, GSPropBody, POSE, "a hinged toy's pose"))  # perf-lint: allow dynamic_call GameSpice Sim is optional, so its class is not typed
 	if row < 0:
 		return
 	var angle := toy._angle
@@ -59,7 +63,6 @@ func _hand_over(toy: GSPropBody) -> void:
 	toy._angle = angle
 	toy._spin = spin
 	toy._torque = torque
-	toy.set_physics_process(false)
 
 
 # hot-script: runs once per hinged toy, when it is freed
@@ -75,4 +78,3 @@ func _hand_back(toy: GSPropBody) -> void:
 	toy._angle = angle
 	toy._spin = spin
 	toy._torque = torque
-	toy.set_physics_process(true)

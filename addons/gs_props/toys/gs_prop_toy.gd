@@ -68,13 +68,10 @@ func build(p_def: Dictionary, p_placement: Dictionary, p_layers: Dictionary) -> 
 			# Drawn, never simulated: posed from snapshots, still something to stand on.
 			body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 			body.freeze = true
-	# Only a driven toy has a tick; a script of its own may use it for anything.
-	if not _driven and get_script() == GSPropBody:
-		set_physics_process(false)
 	_show_on()
 
 
-## Which of the angles this kind turns through.
+## Which of the angles this kind turns through. Read when it is built.
 func _axes() -> Vector3:
 	match kind:
 		&"swing": return Vector3(1, 0, 0)
@@ -108,49 +105,6 @@ func _nudge(point: Vector3, dv: Vector3) -> void:
 ## The velocity of a point on the moving part, in world space.
 func _point_velocity(point: Vector3) -> Vector3:
 	return (global_basis * _spin).cross(point - _pivot_global())
-
-
-func _physics_process(delta: float) -> void:
-	if not _driven or not authoritative or body == null or delta <= 0.0:
-		return
-	var torque := _torque
-	_torque = Vector3.ZERO
-	var accel := Vector3.ZERO
-	var damp := _damp
-	match kind:
-		&"swing", &"bag":
-			var length := maxf(_hang.length(), 0.2)
-			accel = Vector3(-gravity / length * sin(_angle.x), 0, -gravity / length * sin(_angle.z))
-		&"seesaw":
-			var inertia := maxf(_mass * _size.x * _size.x / 12.0, 0.1)
-			accel = torque / inertia
-		&"wobble":
-			var inertia := maxf(_mass * (_size.x * _size.x + _size.z * _size.z) / 12.0, 0.1)
-			accel = (torque - _angle * WOBBLE_SPRING) / inertia
-			damp = WOBBLE_DAMP
-	var resting := accel.length_squared() < 0.0001 and _spin.length_squared() < 0.0004
-	if resting and kind != &"wobble" and kind != &"swing" and kind != &"bag":
-		_spin = Vector3.ZERO
-		return
-	if resting and _angle.length_squared() < 0.00002:
-		_spin = Vector3.ZERO
-		return
-	_spin += (accel - _spin * damp) * delta
-	_spin *= _axes()
-	_angle += _spin * delta
-	if kind == &"swing" or kind == &"bag":
-		# Not over the top: a swing that loops is a swing on a rigid bar, which this is not.
-		_angle.x = clampf(_angle.x, -1.3, 1.3)
-		_angle.z = clampf(_angle.z, -1.3, 1.3)
-	if _limit > 0.0:
-		for i: int in _TILT_AXES:
-			if absf(_angle[i]) > _limit:
-				_angle[i] = signf(_angle[i]) * _limit
-				# An end hits the ground: most of the spin goes, a little comes back.
-				_spin[i] = -_spin[i] * 0.2
-	if kind == &"spinner":
-		_angle.y = fposmod(_angle.y, TAU)
-	_pose()
 
 
 func usable() -> bool:
@@ -213,8 +167,6 @@ var link_fn: Callable = Callable()
 ## The definition's angular damping and mass, read once in [method build] for the physics tick.
 var _damp: float = 0.2
 var _mass: float = 1.0
-## The tilt axes a limited toy clamps (x and z).
-const _TILT_AXES: Array[int] = [0, 2]
 
 
 func _set_on(value: bool) -> void:

@@ -162,25 +162,30 @@ func _check_push_overrides(box: GSPropBodyBox) -> void:
 	own.queue_free()
 
 
-## The hinged toys after two seconds of the same shoves, swung by GameSpice Sim and each by itself.
+## The hinged toys after two seconds of the same shoves: they move, the same again once taken back, and not when dropped.
 func _check_swings(box: GSPropBodyBox) -> void:
 	var hinged: Array[GSPropBody] = []
 	for t in box.toys:
 		if t._driven:
 			hinged.append(t)
-	var by_kernel := _swung(box, hinged)
+	var first := _swung(box, hinged)
 	var held := box._swings.native_count()
+	var hung: Array[Transform3D] = []
 	for t in hinged:
+		hung.append(t.body.transform)
 		box._swings.drop(t)
-	var by_script := _swung(box, hinged)
+	box._swings._physics_process(1.0 / 60.0)
+	var still := true
+	for i in hinged.size():
+		still = still and hinged[i].body.transform == hung[i]
 	var left := box._swings.native_count()
 	for t in hinged:
 		box._swings.take(t)
 	var again := _swung(box, hinged)
 	print("COUNT GSSimToySwings: %d toys" % held)
-	_check(by_script.size() > 5 and by_kernel == by_script and again == by_script,
-		"hinged toys swing in GameSpice Sim exactly as by themselves, and again once taken back", "%d values" % by_script.size())
-	_check(held == hinged.size() and left == 0, "every hinged toy is held in GameSpice Sim, none once dropped",
+	_check(first.size() > 5 and first == again and first[2] != first[-1],
+		"hinged toys swing in GameSpice Sim, and the same again once taken back", "%d values" % first.size())
+	_check(held == hinged.size() and left == 0 and still, "every hinged toy is held in GameSpice Sim, none once dropped",
 		"%d, %d" % [held, left])
 
 
@@ -194,8 +199,6 @@ func _swung(box: GSPropBodyBox, hinged: Array[GSPropBody]) -> Array:
 		for t in hinged:
 			if tick % 40 < 15:
 				t._torque += Vector3(60, 0, 90) * t._axes()
-			if t._row < 0:
-				t._physics_process(1.0 / 60.0)
 		box._swings._physics_process(1.0 / 60.0)
 		if tick % 30 == 29:
 			for t in hinged:
@@ -282,6 +285,8 @@ func _check_tick_overrides(box: GSPropBodyBox) -> void:
 	own.add_child(hinge)
 	hinge.build(box.catalogue.get_def(&"seesaw"), {"toy": "seesaw", "at": [0, 0, 0]}, {})
 	own._swing(hinge)
-	_check(hinge._driven and hinge._row < 0 and hinge.is_physics_processing(), "a hinged toy with its own axes swings itself",
-		"driven %s, row %d" % [hinge._driven, hinge._row])
+	hinge._spin = Vector3.ONE
+	own._swings._physics_process(1.0 / 60.0)
+	_check(hinge._row >= 0 and hinge._angle.y > 0.0 and hinge._angle.x == 0.0 and hinge._angle.z == 0.0,
+		"a hinged toy with its own axes turns about them", "row %d, %s" % [hinge._row, hinge._angle])
 	own.queue_free()

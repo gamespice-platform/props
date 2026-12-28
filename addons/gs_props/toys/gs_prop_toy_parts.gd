@@ -398,14 +398,11 @@ func _build_wobble() -> void:
 		var _edge := GSPropBodyLook.add(look, GSPropBodyLook.box(Vector3(_size.x * 1.02, 0.05, _size.z * 1.02)), _mat(1, 0.5), Transform3D(Basis.IDENTITY, Vector3(0, -0.07, 0)))
 
 
-# Driven kinds are an angle or two integrated here and a kinematic body posed from them, not
+# Driven kinds are an angle or two integrated by [GSPropBodySwings] and a kinematic body posed from them, not
 # joints: a hinge between a static frame and a body flung a swing away, and costs the server a
 # solver iteration per tick.
 
-## How hard the sprung pivot rights a wobbly platform, per radian, and how much it damps
-## (per second, of its spin); the most it tilts.
-const WOBBLE_SPRING := 4500.0
-const WOBBLE_DAMP := 9.0
+## The most a wobbly platform tilts.
 const WOBBLE_MOST := 0.3
 
 ## The pivot in this toy's frame, and the body's origin from it at rest.
