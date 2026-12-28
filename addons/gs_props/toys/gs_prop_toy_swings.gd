@@ -41,9 +41,10 @@ func native_count() -> int:
 	return n
 
 
+# native-twin: GSSimToySwings.step
 func _physics_process(delta: float) -> void:
 	if _kernel != null:
-		_kernel.call(&"step", delta)  # perf-lint: allow dynamic_call GameSpice Sim is optional, so its class is not typed
+		_kernel.step(delta)
 
 
 # hot-script: runs once per hinged toy, when it is built

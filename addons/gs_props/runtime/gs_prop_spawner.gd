@@ -130,6 +130,7 @@ func advance(delta: float) -> void:
 
 
 ## Simulated seconds the cooldown is measured on. A stalled server runs fewer physics ticks, so this is no wall clock either.
+# hot-script: rules the spawn cooldown's clock, asked only when somebody spawns
 func now() -> float:
 	if clock_from_physics:
 		return _now + float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
@@ -190,17 +191,9 @@ func spawn(
 
 ## The same spawn, into a 2D world.
 ##
-## [b]A separate entry point rather than a dimension flag, and rather than widening
-## [method spawn]'s signature.[/b] Fourteen repositories call `spawn(id, player, Vector3)`
-## and a signature change there is a breaking change across all of them for the benefit of
-## the two games that are 2D. A [Vector2] and a rotation in radians is also what a 2D
-## caller actually holds; handing it a [Basis] to be thrown away is the sort of lie that
-## becomes "why does this crate have a pitch".
-##
-## Everything else — the catalogue, the entitlement check, the budget, the interval, the
-## undo stack, the ownership and the removal — is shared, because none of it is about
-## dimension. What differs is three lines: the node type accepted, where it is placed, and
-## which rigid body gets the mass.
+## A separate entry point, not a change to [method spawn]'s signature: many games call it with a [Vector3], and a 2D
+## caller holds a [Vector2] and radians, not a [Basis] to be thrown away. Catalogue, entitlement, budget, interval, undo,
+## ownership and removal are shared; only the node type, its placing and the body that gets the mass differ.
 func spawn_2d(
 	prop_id: StringName,
 	player_id: StringName,
@@ -336,10 +329,8 @@ func _adopt(def: GSPropDef, body: Node, player_id: StringName) -> GSPropInstance
 ## is what [member limits] says; the answer replaces it for that player, 0 meaning "no
 ## limit". Unset, every player has [member limits].
 ##
-## [b]A callable, because who someone is is not this addon's business.[/b] A sandbox gives
-## its admins four times the NPCs and its supporters twice the props, and every server
-## names those roles differently and keeps them somewhere different — an admin file, a
-## site's groups, a Discord bot. The spawner asks; the game answers.
+## [b]A callable, because who someone is is not this addon's business[/b]: every server names admins and supporters
+## differently and keeps them somewhere different. The spawner asks; the game answers.
 var limit_resolver: Callable = Callable()
 
 const LIMIT_BUDGET := &"budget"
