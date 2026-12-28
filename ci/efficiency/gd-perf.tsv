@@ -62,7 +62,7 @@ addons/gs_props/runtime/gs_prop_panes.gd::index_map::untyped_array	1
 addons/gs_props/runtime/gs_prop_panes.gd::shard_plan::alloc	2
 addons/gs_props/runtime/gs_prop_panes.gd::shard_plan::untyped_array	1
 addons/gs_props/runtime/gs_prop_rubble.gd::make::alloc	1
-addons/gs_props/runtime/gs_prop_spawner.gd::<members>::untyped_array	6
+addons/gs_props/runtime/gs_prop_spawner.gd::<members>::untyped_array	5
 addons/gs_props/runtime/gs_prop_spawner.gd::_adopt::alloc	2
 addons/gs_props/runtime/gs_prop_spawner.gd::_prepare::untyped_array	1
 addons/gs_props/runtime/gs_prop_spawner.gd::_trim_undo::untyped_array	1
@@ -92,7 +92,7 @@ addons/gs_props/toys/gs_prop_toy.gd::launch_for::dynamic_call	1
 addons/gs_props/toys/gs_prop_toy.gd::prompt::dynamic_call	2
 addons/gs_props/toys/gs_prop_toy.gd::prompt::string_build	4
 addons/gs_props/toys/gs_prop_toy.gd::push_from::dynamic_call	1
-addons/gs_props/toys/gs_prop_toy.gd::sense::dynamic_call	2
+addons/gs_props/toys/gs_prop_toy.gd::sense::dynamic_call	1
 addons/gs_props/toys/gs_prop_toy.gd::usable::dynamic_call	1
 addons/gs_props/toys/gs_prop_toy.gd::usable::string_build	1
 addons/gs_props/toys/gs_prop_toy.gd::use::dynamic_call	2

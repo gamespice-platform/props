@@ -1,12 +1,10 @@
 class_name GSPropBodyPush
 extends RefCounted
-## People walking into the toys of a [GSPropBodyBox], through GameSpice Sim's GSSimToyPush when that is loaded: the
-## loose toys are found and pushed there, and script runs only for a toy that turns on a hinge or whose own script
-## overrides the push. The box's script is the reference and what runs without it.
+## People walking into the toys of a [GSPropBodyBox], through GameSpice Sim's GSSimToyPush: the loose toys
+## are found and pushed there, and script runs only for a toy that turns on a hinge or whose own script overrides the
+## push. Without GameSpice Sim no toy is pushed, stood on, put to sleep or found lost.
 
 const NATIVE_CLASS := &"GSSimToyPush"
-## A box whose script overrides one of these finds its toys in script.
-const BOX_HOOKS: PackedStringArray = ["_candidates", "_rebuild_grid", "_grid_put", "_settled"]
 const WALK_HOOKS: PackedStringArray = ["push_from"]
 const PUSH_HOOKS: PackedStringArray = ["push_from", "_wake"]
 ## A box or a toy whose script overrides one of these has its tick in script.
@@ -23,8 +21,6 @@ const DRIVEN := 16
 ## Numbers a toy in the kernel's `rests`.
 const REST_FIELDS := 7
 
-## Off: every box pushes in script.
-static var native := true
 ## Goes up when a toy's own rest height changes after its build.
 static var homes_moved := 0
 
@@ -32,7 +28,6 @@ var _kernel: RefCounted = null
 ## The toys the kernel was loaded with, by its index.
 var _listed: Array[GSPropBody] = []
 var _asked: bool = false
-var _in_script: bool = false
 var _own_walk: bool = false
 var _own_tend: bool = false
 var _own_awake: bool = false
@@ -49,16 +44,10 @@ func _init(calm: Dictionary, rested: Dictionary) -> void:
 	_rested = rested
 
 
-## Whether [param box], whose own class is [param base], is pushed natively. False once the kernel is let go.
+## Whether GameSpice Sim is there for [param box], whose own class is [param base].
 func ready_for(box: Node3D, base: Script) -> bool:
-	if not native:
-		if _kernel != null:
-			take_back()
-			_kernel = null
-			_listed.clear()
-		return false
 	_ask(box, base)
-	if _kernel == null and not _in_script and ClassDB.class_exists(NATIVE_CLASS):
+	if _kernel == null and ClassDB.class_exists(NATIVE_CLASS):
 		_kernel = ClassDB.instantiate(NATIVE_CLASS)
 	return _kernel != null
 
@@ -73,7 +62,6 @@ func _ask(box: Node3D, base: Script) -> void:
 	if _asked:
 		return
 	_asked = true
-	_in_script = GSNativeHooks.overridden(box, base, BOX_HOOKS, "toy pushes")
 	_own_tend = GSNativeHooks.overridden(box, base, TEND_HOOKS, "a box's tick")
 	_own_walk = GSNativeHooks.overridden(box, base, WALK_HOOKS, "a roster's push")
 

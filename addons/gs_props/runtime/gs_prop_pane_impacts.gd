@@ -8,9 +8,8 @@ extends RefCounted
 ## tick ([method begin], [method note_body], [method note_walker]), places its walkers at the next
 ## one ([method place_walker]), then asks [method sweep] and reads [member hit_nodes] and [member hit_damage].
 ##
-## The pane x mover sweep runs in GameSpice Sim's `GSSimPaneSweep` when that library is loaded
-## and [member native_enabled] is on; [method sweep_script] is the specification and the fallback,
-## and [member native_verify] runs both and counts [member native_mismatches].
+## The pane x mover sweep runs in GameSpice Sim's `GSSimPaneSweep`; without that library no pane is
+## struck by a mover (blasts and shots still break them).
 ## Panes are map boxes and must not move; call [method invalidate] after changing a pane set in place.
 
 const NATIVE := &"GSSimPaneSweep"
@@ -19,16 +18,6 @@ const NATIVE := &"GSSimPaneSweep"
 const FAST_SQ := GSPropPanes.IMPACT_SPEED * GSPropPanes.IMPACT_SPEED * 0.98
 const KIND_BODY := 0
 const KIND_WALKER := 1
-## How far a walker reaches past a pane, and its feet and chest above its position.
-const WALKER_GROW := 0.7
-const FEET_UP := 0.1
-const CHEST_UP := 0.8
-
-## Use the native sweep when the library has it (every instance; a game binds a cvar to it, as GSGameNativeCvars does).
-static var native_enabled := true
-## Run the script beside the native sweep, count disagreements, and keep the script's answer.
-var native_verify := false
-var native_mismatches := 0
 
 ## The panes struck by the last [method sweep] and the damage to each, in [method GSPropPanes.impact_hits]'s order and amounts.
 var hit_nodes: Array[Node3D] = []
@@ -138,31 +127,6 @@ func sweep(panes: Dictionary) -> int:  # perf-lint: allow untyped_array GSPropPa
 	return hit_nodes.size()
 
 
-## The sweep in script: `(pane, mover)` index pairs, pane-major, for movers at [param pos] with last
-## tick's [param speed]; a body (kind 0) is near a pane inside its box grown by [param grow], a
-## walker (kind 1) with its feet or chest inside it grown by 0.7.
-static func sweep_script(pane_pos: PackedVector3Array, pane_size: PackedVector3Array, pane_normal: PackedVector3Array,
-		pos: PackedVector3Array, speed: PackedVector3Array, grow: PackedFloat32Array, kind: PackedByteArray) -> PackedInt32Array:
-	var out := PackedInt32Array()
-	for p in pane_pos.size():
-		var bounds := AABB(pane_pos[p], pane_size[p])
-		var normal := pane_normal[p]
-		for m in pos.size():
-			if absf(speed[m].dot(normal)) <= GSPropPanes.IMPACT_SPEED:
-				continue
-			var hit := false
-			if kind[m] == KIND_WALKER:
-				var feet := pos[m] + Vector3.UP * FEET_UP
-				var near := bounds.grow(WALKER_GROW)
-				hit = near.has_point(feet + Vector3.UP * CHEST_UP) or near.has_point(feet)
-			else:
-				hit = bounds.grow(grow[m]).has_point(pos[m])
-			if hit:
-				var _a := out.push_back(p)
-				var _b := out.push_back(m)
-	return out
-
-
 func _refresh(panes: Dictionary) -> void:  # perf-lint: allow untyped_array GSPropPanes' pane table
 	if is_same(panes, _panes) and panes.size() == _pane_count:
 		return
@@ -215,22 +179,14 @@ func _mover(at: Vector3, speed: Vector3, grow: float, kind: int, ref: int) -> vo
 func _pairs() -> PackedInt32Array:
 	var native := _native_sweep()
 	if native == null:
-		return sweep_script(_pane_pos, _pane_size, _pane_normal, _m_pos, _m_speed, _m_grow, _m_kind)
+		return PackedInt32Array()
 	if not _native_fresh:
 		native.call(&"set_panes", _pane_pos, _pane_size, _pane_normal)  # perf-lint: allow dynamic_call once per pane set; GSSimPaneSweep is optional, so named
 		_native_fresh = true
-	var pairs: PackedInt32Array = native.call(&"sweep", _m_pos, _m_speed, _m_grow, _m_kind)  # perf-lint: allow dynamic_call once per tick, not per pane or mover
-	if native_verify:
-		var script := sweep_script(_pane_pos, _pane_size, _pane_normal, _m_pos, _m_speed, _m_grow, _m_kind)
-		if script != pairs:
-			native_mismatches += 1
-		return script
-	return pairs
+	return native.call(&"sweep", _m_pos, _m_speed, _m_grow, _m_kind)  # perf-lint: allow dynamic_call once per tick, not per pane or mover
 
 
 func _native_sweep() -> Object:
-	if not native_enabled:
-		return null
 	if not _native_looked:
 		_native_looked = true
 		if ClassDB.class_exists(NATIVE):

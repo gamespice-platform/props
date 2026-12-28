@@ -86,8 +86,8 @@ addons/gs_props/runtime/gs_prop_live_list.gd::of::hot_gdscript	3
 addons/gs_props/runtime/gs_prop_live_list.gd::watch::hot_gdscript	4
 addons/gs_props/runtime/gs_prop_pane_impacts.gd::_mover::hot_gdscript	5
 addons/gs_props/runtime/gs_prop_pane_impacts.gd::_movers::hot_gdscript	13
-addons/gs_props/runtime/gs_prop_pane_impacts.gd::_native_sweep::hot_gdscript	7
-addons/gs_props/runtime/gs_prop_pane_impacts.gd::_pairs::hot_gdscript	13
+addons/gs_props/runtime/gs_prop_pane_impacts.gd::_native_sweep::hot_gdscript	5
+addons/gs_props/runtime/gs_prop_pane_impacts.gd::_pairs::hot_gdscript	7
 addons/gs_props/runtime/gs_prop_pane_impacts.gd::_refresh::hot_gdscript	22
 addons/gs_props/runtime/gs_prop_pane_impacts.gd::any_fast::hot_gdscript	1
 addons/gs_props/runtime/gs_prop_pane_impacts.gd::begin::hot_gdscript	6
@@ -97,7 +97,6 @@ addons/gs_props/runtime/gs_prop_pane_impacts.gd::note_body::hot_gdscript	4
 addons/gs_props/runtime/gs_prop_pane_impacts.gd::note_walker::hot_gdscript	5
 addons/gs_props/runtime/gs_prop_pane_impacts.gd::place_walker::hot_gdscript	4
 addons/gs_props/runtime/gs_prop_pane_impacts.gd::sweep::hot_gdscript	23
-addons/gs_props/runtime/gs_prop_pane_impacts.gd::sweep_script::hot_gdscript	18
 addons/gs_props/runtime/gs_prop_panes.gd::blast_hits::hot_gdscript	12
 addons/gs_props/runtime/gs_prop_panes.gd::bounds_of::hot_gdscript	5
 addons/gs_props/runtime/gs_prop_panes.gd::damage::hot_gdscript	6
@@ -149,7 +148,6 @@ addons/gs_props/toys/gs_prop_toy.gd::_pose::hot_gdscript	2
 addons/gs_props/toys/gs_prop_toy.gd::_push_rim::hot_gdscript	15
 addons/gs_props/toys/gs_prop_toy.gd::_set_on::hot_gdscript	2
 addons/gs_props/toys/gs_prop_toy.gd::_show_on::hot_gdscript	10
-addons/gs_props/toys/gs_prop_toy.gd::_sleep_at_start::hot_gdscript	15
 addons/gs_props/toys/gs_prop_toy.gd::_spin_by::hot_gdscript	2
 addons/gs_props/toys/gs_prop_toy.gd::_turn::hot_gdscript	1
 addons/gs_props/toys/gs_prop_toy.gd::_wake::hot_gdscript	2

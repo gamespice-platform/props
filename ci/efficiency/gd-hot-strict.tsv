@@ -26,11 +26,7 @@ addons/gs_props/toys/gs_prop_toy_push.gd::_list::unported_gdscript	20
 addons/gs_props/toys/gs_prop_toy_push.gd::settle::unported_gdscript	2
 addons/gs_props/toys/gs_prop_toy_push.gd::take_back::unported_gdscript	16
 addons/gs_props/toys/gs_prop_toy_rules.gd::cap::unported_gdscript	3
-addons/gs_props/toys/gs_prop_toy_senses.gd::_native_ok::unported_gdscript	10
 addons/gs_props/toys/gs_prop_toy_senses.gd::_take_changes::unported_gdscript	8
-addons/gs_props/toys/gs_prop_toy_senses.gd::run::unported_gdscript	17
+addons/gs_props/toys/gs_prop_toy_senses.gd::run::unported_gdscript	16
 addons/gs_props/toys/gs_prop_toy_swings.gd::_hand_back::unported_gdscript	12
-addons/gs_props/toys/gs_prop_toy_swings.gd::_hand_over::unported_gdscript	15
-addons/gs_props/toys/gs_prop_toy_swings.gd::_physics_process::unported_gdscript	10
-addons/gs_props/toys/gs_prop_toy_swings.gd::_to_script::unported_gdscript	6
 addons/gs_props/toys/gs_prop_toy_swings.gd::drop::unported_gdscript	2

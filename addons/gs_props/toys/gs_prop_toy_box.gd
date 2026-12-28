@@ -25,11 +25,8 @@ var _now: float = 0.0
 var _rested: Dictionary = {}
 var _calm: Dictionary = {}
 var _footprints: StaticBody3D = null
-var _grid: Dictionary = {}
-var _grid_cell: float = 8.0
+## The physics frame of GameSpice Sim's last look at where the toys are.
 var _grid_frame: int = -1
-## Whether [member _grid_frame] is of the kernel's look at the toys rather than of [member _grid].
-var _grid_in_kernel: bool = false
 var _rules_connected: bool = false
 var _senses := GSPropBodySenses.new()
 var _push := GSPropBodyPush.new(_calm, _rested)
@@ -350,22 +347,19 @@ func advance(delta: float) -> void:
 ## Sim counts no more than [param cap].
 func _tend(delta: float, cap: int) -> Array[GSPropBody]:
 	var awake: Array[GSPropBody] = []
-	var by_kernel := _push.ready_for(self, GSPropBodyBox)
-	if by_kernel and _push.tend(toys, delta, kill_y, fall_limit, sleep_after, cap, awake):
+	if not _push.ready_for(self, GSPropBodyBox) or _push.tend(toys, delta, kill_y, fall_limit, sleep_after, cap, awake):
 		return awake
-	for node: Variant in (_push.stirring(toys, kill_y) if by_kernel else toys.duplicate()):
+	for node: Variant in _push.stirring(toys, kill_y):
 		if not is_instance_valid(node):
 			continue
 		var t: GSPropBody = node
 		if t.body == null:
 			continue
 		if t.body.sleeping and _settled(t):
-			if by_kernel:
-				_push.settle(t)
+			_push.settle(t)
 			continue
 		if _lost(t, delta):
-			if by_kernel:
-				_push.stir(node)
+			_push.stir(node)
 			continue
 		if t.awake():
 			if sleep_after > 0.0:
@@ -395,31 +389,13 @@ func awake_count() -> int:
 ## A person's capsule this tick: whatever loose toy it walks into is pushed, a roundabout's rim
 ## turned. Server side. Returns how many it moved.
 func push_from(feet: Vector3, velocity: Vector3, radius: float, height: float) -> int:
-	if not authoritative or not rules.enabled:
+	if not authoritative or not rules.enabled or not _kernel_ready():
 		return 0
 	var n := 0
-	var push_scale := rules.push_scale
-	if _kernel_ready():
-		for found in _push.push(feet, velocity, radius, height, push_scale):
-			if _reached(found, feet, velocity, radius, height):
-				n += 1
-		return n
-	for i in _candidates(feet):
-		var t: GSPropBody = toys[i]
-		if not is_instance_valid(t) or not t.pushable or t.body == null:
-			continue
-		var reach := 4.0 + t._radius
-		var r2 := reach * reach
-		var d := t.global_position - feet
-		if d.length_squared() >= r2:
-			d = t.body.global_position - feet
-			if d.length_squared() >= r2:
-				continue
-		if t.push_from(feet, velocity, radius, height, push_scale):
-			t.touched_at = _now
+	for found in _push.push(feet, velocity, radius, height, rules.push_scale):
+		if _reached(found, feet, velocity, radius, height):
 			n += 1
 	return n
-
 
 ## [method push_from] for everybody at once, in order: one call a tick for the whole roster. [param radii] and
 ## [param heights] shorter than the people repeat their last entry, so one entry is everybody's. Returns how many
@@ -440,13 +416,9 @@ func push_all(feet: PackedVector3Array, velocities: PackedVector3Array, radii: P
 	return n
 
 
-## Whether GameSpice Sim finds the toys, looked at once this physics frame.
+## Whether GameSpice Sim is there to find the toys, looked at once this physics frame. Without it nobody pushes any.
 func _kernel_ready() -> bool:
-	var by_kernel := _push.ready_for(self, GSPropBodyBox)
-	if by_kernel != _grid_in_kernel:
-		_grid_in_kernel = by_kernel
-		_grid_frame = -1
-	if not by_kernel:
+	if not _push.ready_for(self, GSPropBodyBox):
 		return false
 	var frame := Engine.get_physics_frames()
 	if frame != _grid_frame:
@@ -465,58 +437,6 @@ func _reached(found: int, feet: Vector3, velocity: Vector3, radius: float, heigh
 		return false
 	t.touched_at = _now
 	return true
-
-
-## Toy indices (ascending) whose node or body lies in the 3x3 cells round [param at]. The grid is
-## rebuilt once per physics frame, so its cost is per tick, not per player.
-func _candidates(at: Vector3) -> Array:
-	var frame := Engine.get_physics_frames()
-	if frame != _grid_frame:
-		_rebuild_grid()
-		_grid_frame = frame
-	var cx := floori(at.x / _grid_cell)
-	var cz := floori(at.z / _grid_cell)
-	var out: Array = []
-	for x in range(cx - 1, cx + 2):
-		for z in range(cz - 1, cz + 2):
-			var cell: Variant = _grid.get(Vector2i(x, z))
-			if cell != null:
-				out.append_array(cell)
-	if out.size() > 1:
-		out.sort()
-		var w := 1
-		for r in range(1, out.size()):
-			if out[r] != out[w - 1]:
-				out[w] = out[r]
-				w += 1
-		out.resize(w)
-	return out
-
-
-func _rebuild_grid() -> void:
-	var cell := 8.0
-	for t in toys:
-		if is_instance_valid(t):
-			cell = maxf(cell, 4.0 + t._radius)
-	_grid_cell = cell
-	_grid.clear()
-	for i in range(toys.size()):
-		var t := toys[i]
-		if not is_instance_valid(t) or t.body == null:
-			continue
-		var a := Vector2i(floori(t.global_position.x / cell), floori(t.global_position.z / cell))
-		var b := Vector2i(floori(t.body.global_position.x / cell), floori(t.body.global_position.z / cell))
-		_grid_put(a, i)
-		if b != a:
-			_grid_put(b, i)
-
-
-func _grid_put(key: Vector2i, i: int) -> void:
-	var cell: Variant = _grid.get(key)
-	if cell == null:
-		_grid[key] = [i]
-	else:
-		cell.append(i)
 
 
 ## [method push_from] without the prefilter, the reference the suite compares it with.
@@ -550,11 +470,10 @@ func stand_all(feet: PackedVector3Array, mass: float) -> int:
 
 ## A person of [param mass] kg standing at [param feet] this tick. Server side.
 func stand_on(feet: Vector3, mass: float) -> int:
-	if not authoritative or not rules.enabled:
+	if not authoritative or not rules.enabled or not _kernel_ready():
 		return 0
 	var n := 0
-	var near: Array = Array(_push.bearing(feet)) if _kernel_ready() else _candidates(feet)
-	for i: int in near:
+	for i in _push.bearing(feet):
 		var t: GSPropBody = toys[i]
 		if is_instance_valid(t) and t.body != null and _near(t, feet, 3.0) and t.stand_on(feet, mass, gravity):
 			t.touched_at = _now

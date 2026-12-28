@@ -1,15 +1,11 @@
 class_name GSPropBodySenses
 extends RefCounted
 ## Hears every toy of a [GSPropBodyBox] once a step: the knock of a part that stops short and the press
-## of a use. With GameSpice Sim loaded its GSSimToyKnocks watches the parts, and a toy costs script only
-## when it makes a sound. Otherwise each toy's own [method GSPropBody.sense] runs, as it always does
-## for a toy whose script overrides it.
+## of a use. GameSpice Sim's GSSimToyKnocks watches the parts, and a toy costs script only when it makes a
+## sound. A toy whose script overrides [method GSPropBody.sense] runs that. Without GameSpice Sim no toy is heard.
 
 const NATIVE_CLASS := &"GSSimToyKnocks"
 const HOOKS: PackedStringArray = ["sense"]
-
-## Off: every toy listens in script.
-static var native := true
 
 var _kernel: RefCounted = null
 ## The toys the kernel was loaded with, by its index.
@@ -22,11 +18,10 @@ var _changed: Array[Node3D] = []
 
 ## One step of [param delta] seconds: the uses first, then the knocks.
 func run(toys: Array[GSPropBody], delta: float) -> void:
-	if not _native_ok():
-		for t in toys:
-			if is_instance_valid(t):
-				t.sense(delta)
-		return
+	if _kernel == null:
+		if not ClassDB.class_exists(NATIVE_CLASS):
+			return
+		_kernel = ClassDB.instantiate(NATIVE_CLASS)
 	if toys != _listed:
 		_load(toys)
 	if not _changed.is_empty():
@@ -39,19 +34,6 @@ func run(toys: Array[GSPropBody], delta: float) -> void:
 		var at := int(knocks[k])
 		if is_instance_valid(_listed[at]):
 			_listed[at].knocked(Vector3(knocks[k + 1], knocks[k + 2], knocks[k + 3]), knocks[k + 4])
-
-
-func _native_ok() -> bool:
-	if not native:
-		if _kernel != null:
-			_kernel = null
-			_listed.clear()
-			_own.clear()
-			_changed.clear()
-		return false
-	if _kernel == null and ClassDB.class_exists(NATIVE_CLASS):
-		_kernel = ClassDB.instantiate(NATIVE_CLASS)
-	return _kernel != null
 
 
 func _load(toys: Array[GSPropBody]) -> void:

@@ -68,14 +68,10 @@ class DeafToy extends GSPropBody:
 		asked += 1
 
 
-## The same uses and the same thrown ball heard natively and in script, and a toy's own `sense` kept.
+## The same uses and the same thrown ball heard, and a toy's own `sense` kept.
 func _check_toy_senses(toys: GSPropBodyBox) -> void:
-	var was := GSPropBodySenses.native
-	var by_native := _heard(toys, true)
-	var by_script := _heard(toys, false)
-	_check(by_native == by_script and by_script.size() == 2, "a use and a knock are heard the same natively and in script",
-		"%s vs %s, native %s" % [by_native, by_script, ClassDB.class_exists(GSPropBodySenses.NATIVE_CLASS)])
-	GSPropBodySenses.native = true
+	var heard := _heard(toys)
+	_check(heard.size() == 2, "a use and a knock are heard", str(heard))
 	var deaf := DeafToy.new()
 	toys.add_child(deaf)
 	deaf.build(toys.catalogue.get_def(&"beach_ball"), {"toy": "beach_ball", "at": [0, 0, 0]}, {})
@@ -84,11 +80,9 @@ func _check_toy_senses(toys: GSPropBodyBox) -> void:
 	_check(deaf.asked == 1, "a toy that overrides sense is still asked with native on")
 	toys.remove_child(deaf)
 	deaf.free()
-	GSPropBodySenses.native = was
 
 
-func _heard(toys: GSPropBodyBox, native: bool) -> Array[String]:
-	GSPropBodySenses.native = native
+func _heard(toys: GSPropBodyBox) -> Array[String]:
 	var out: Array[String] = []
 	var ball := GSPropBody.new()
 	toys.add_child(ball)

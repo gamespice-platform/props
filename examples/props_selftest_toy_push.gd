@@ -1,41 +1,38 @@
 extends "props_selftest_toy_reuse.gd"
 
-## A roster walking into a box of toys: GameSpice Sim's push against the script's, and the overrides it must keep.
+## A roster walking into a box of toys: GameSpice Sim's push against a plain walk over every toy, and the overrides it must keep.
 
 
 func _test_toy_push() -> void:
-	_section("toy pushes: native gives the script's exact answer, a roster in one call, overrides kept")
-	var was := GSPropBodyPush.native
+	_section("toy pushes: the same as asking every toy, a roster in one call, overrides kept")
 	var made := _scatter_box(200)
 	var box: GSPropBodyBox = made[1]
-	GSPropBodyPush.native = true
 	await _step_physics(30)
-	var loaded := ClassDB.class_exists(GSPropBodyPush.NATIVE_CLASS)
 	var crowd := _crowd(box)
-	var singly := _outcome(box, crowd, true, false)
+	var singly := _outcome(box, crowd, Walk.SINGLY)
 	var before := box._push.pushes()
-	var roster := _outcome(box, crowd, true, true)
+	var roster := _outcome(box, crowd, Walk.TOGETHER)
 	var native_pushes := box._push.pushes() - before
-	var by_script := _outcome(box, crowd, false, false)
-	var script_roster := _outcome(box, crowd, false, true)
-	print("COUNT GSSimToyPush: %d native pushes of %d, class loaded %s" % [native_pushes, int(roster[0]), loaded])
+	var by_script := _outcome(box, crowd, Walk.EVERY_TOY)
+	print("COUNT GSSimToyPush: %d native pushes of %d" % [native_pushes, int(roster[0])])
 	_check(int(by_script[0]) > 20, "the crowd walks into enough toys to compare", "%s pushes" % by_script[0])
-	_check(singly == by_script, "a person at a time: the same toys, velocities and sleepers as in script",
+	_check(singly == by_script, "a person at a time: the same toys, velocities and sleepers as every toy asked",
 		_first_difference(box, singly, by_script))
-	_check(roster == by_script and script_roster == by_script, "push_all: the same as each person alone, native or not",
-		"%s, %s vs %s pushes" % [roster[0], script_roster[0], by_script[0]])
-	_check((native_pushes > 0) == loaded and native_pushes <= int(roster[0]), "the native pushes loose toys when it is loaded",
+	_check(roster == by_script, "push_all: the same as each person alone",
+		"%s vs %s pushes" % [roster[0], by_script[0]])
+	_check(native_pushes > 0 and native_pushes <= int(roster[0]), "loose toys are pushed in GameSpice Sim",
 		"%d of %s" % [native_pushes, roster[0]])
 
-	GSPropBodyPush.native = true
 	await _check_settled(box)
 	_check_swings(box)
 	_check_tend(box)
 	_check_tick_overrides(box)
 	await _check_push_overrides(box)
-	GSPropBodyPush.native = was
 	made[0].queue_free()
 	_done()
+
+
+enum Walk { SINGLY, TOGETHER, EVERY_TOY }
 
 
 ## A hundred and twenty people round the toys, moving: `[feet, velocities, radii, heights]`.
@@ -53,8 +50,7 @@ func _crowd(box: GSPropBodyBox) -> Array:
 
 
 ## The box after [param crowd] walked through it once from the same start: pushes, then what each toy came to.
-func _outcome(box: GSPropBodyBox, crowd: Array, native: bool, together: bool) -> Array:
-	GSPropBodyPush.native = native
+func _outcome(box: GSPropBodyBox, crowd: Array, how: Walk) -> Array:
 	for i in box.count():
 		var t := box.toys[i]
 		t.touched_at = -1.0
@@ -64,11 +60,14 @@ func _outcome(box: GSPropBodyBox, crowd: Array, native: bool, together: bool) ->
 			t.body.angular_velocity = Vector3.ZERO
 			t.body.sleeping = i % 2 == 0
 	var n := 0
-	if together:
+	if how == Walk.TOGETHER:
 		n = box.push_all(crowd[0], crowd[1], crowd[2], crowd[3])
 	else:
 		for i in (crowd[0] as PackedVector3Array).size():
-			n += box.push_from(crowd[0][i], crowd[1][i], 0.35, 1.8)
+			if how == Walk.SINGLY:
+				n += box.push_from(crowd[0][i], crowd[1][i], 0.35, 1.8)
+			else:
+				n += box.push_from_unfiltered(crowd[0][i], crowd[1][i], 0.35, 1.8)
 	var out: Array = [n]
 	for t in box.toys:
 		out.append(t.touched_at)
@@ -163,36 +162,33 @@ func _check_push_overrides(box: GSPropBodyBox) -> void:
 	own.queue_free()
 
 
-## The hinged toys after two seconds of the same shoves, swung by GameSpice Sim and by their own script.
+## The hinged toys after two seconds of the same shoves, swung by GameSpice Sim and each by itself.
 func _check_swings(box: GSPropBodyBox) -> void:
-	var was := GSPropBodySwings.native
-	var loaded := ClassDB.class_exists(GSPropBodySwings.NATIVE_CLASS)
-	GSPropBodySwings.native = true
-	var by_kernel := _swung(box)
-	var held := box._swings.native_count()
-	GSPropBodySwings.native = false
-	var by_script := _swung(box)
-	var left := box._swings.native_count()
-	GSPropBodySwings.native = true
-	var again := _swung(box)
-	print("COUNT GSSimToySwings: %d toys, class loaded %s" % [held, loaded])
-	_check(by_script.size() > 5 and by_kernel == by_script and again == by_script,
-		"hinged toys swing natively exactly as in script, and again after a switch", "%d values" % by_script.size())
-	_check((held > 0) == loaded and left == 0, "every hinged toy is held natively when it can be, none once it is off",
-		"%d, %d" % [held, left])
-	GSPropBodySwings.native = was
-
-
-func _swung(box: GSPropBodyBox) -> Array:
-	# A tick for the switch itself, before the start is set.
-	box._swings._physics_process(1.0 / 60.0)
 	var hinged: Array[GSPropBody] = []
 	for t in box.toys:
 		if t._driven:
 			hinged.append(t)
-			t._angle = Vector3.ZERO
-			t._spin = Vector3(0.7, 1.9, -0.4) * t._axes()
-			t._torque = Vector3.ZERO
+	var by_kernel := _swung(box, hinged)
+	var held := box._swings.native_count()
+	for t in hinged:
+		box._swings.drop(t)
+	var by_script := _swung(box, hinged)
+	var left := box._swings.native_count()
+	for t in hinged:
+		box._swings.take(t)
+	var again := _swung(box, hinged)
+	print("COUNT GSSimToySwings: %d toys" % held)
+	_check(by_script.size() > 5 and by_kernel == by_script and again == by_script,
+		"hinged toys swing in GameSpice Sim exactly as by themselves, and again once taken back", "%d values" % by_script.size())
+	_check(held == hinged.size() and left == 0, "every hinged toy is held in GameSpice Sim, none once dropped",
+		"%d, %d" % [held, left])
+
+
+func _swung(box: GSPropBodyBox, hinged: Array[GSPropBody]) -> Array:
+	for t in hinged:
+		t._angle = Vector3.ZERO
+		t._spin = Vector3(0.7, 1.9, -0.4) * t._axes()
+		t._torque = Vector3.ZERO
 	var out: Array = []
 	for tick in 120:
 		for t in hinged:
@@ -200,24 +196,22 @@ func _swung(box: GSPropBodyBox) -> Array:
 				t._torque += Vector3(60, 0, 90) * t._axes()
 			if t._row < 0:
 				t._physics_process(1.0 / 60.0)
-		if box._swings._kernel != null:
-			box._swings._physics_process(1.0 / 60.0)
+		box._swings._physics_process(1.0 / 60.0)
 		if tick % 30 == 29:
 			for t in hinged:
 				out.append_array([t._angle, t._spin, t.body.transform])
 	return out
 
 
-## The box's own tick, natively and in script: who rests, sleeps, stays awake past the cap, and is lost.
+## The box's own tick, in GameSpice Sim and as a box that decides its losses itself: who rests, sleeps, stays awake past the cap, and is lost.
 func _check_tend(box: GSPropBodyBox) -> void:
-	var able := ClassDB.class_has_method(GSPropBodyPush.NATIVE_CLASS, &"tend")
 	var by_kernel := _tended(box, true)
 	var held := box._push.holds_rests()
 	var by_script := _tended(box, false)
-	_check(by_kernel == by_script and int(by_script[0]) == 1, "the box's tick is the same natively as in script",
+	_check(by_kernel == by_script and int(by_script[0]) == 1, "the box's tick is the same in GameSpice Sim as toy by toy",
 		"%s and %s lost, first apart at %d" % [by_kernel[0], by_script[0], _first_apart(by_kernel, by_script)])
-	_check(held == able and not box._push.holds_rests(), "the rests are held natively when they can be, and handed back", str(held))
-	GSPropBodyPush.native = true
+	_check(held and not box._push.holds_rests(), "the rests are held in GameSpice Sim, and handed back", str(held))
+	box._push._own_tend = false
 
 
 func _first_apart(a: Array, b: Array) -> int:
@@ -232,7 +226,7 @@ func _tended(box: GSPropBodyBox, native: bool) -> Array:
 	box._push.unsettle()
 	box._calm.clear()
 	box._rested.clear()
-	GSPropBodyPush.native = native
+	box._push._own_tend = not native
 	var loose: Array[GSPropBody] = []
 	for t in box.toys:
 		if t.body != null and not t._driven:

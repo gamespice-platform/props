@@ -26,12 +26,11 @@ extends RefCounted
 # 12: GSLiquidIndex (liquid boxes on a grid); GSPropBuoyancy.apply_indexed, near_liquid_in.
 # 13: GSPropBodyBox.reuse_toys (a rebuild moves the loose toys home instead of making new ones);
 #    GSPropBody.can_reset_home, reset_home.
-# 14: GSPropBodySenses (toy sounds heard in GameSpice Sim when that is loaded; GSPropBodySenses.native);
+# 14: GSPropBodySenses (toy sounds heard in GameSpice Sim);
 #    GSPropBody.knocked. Needs gs-core 68 (GSNativeHooks).
-# 15: GSPropBodyBox.push_all (the whole roster pushed in one call); GSPropBodyPush (pushes given in GameSpice Sim
-#    when that is loaded; GSPropBodyPush.native).
-# 16: GSPropBodySwings (hinged toys swung in GameSpice Sim when that is loaded; GSPropBodySwings.native); the box's
-#    advance keeps its toys' rests there too (GSPropBodyPush.native).
+# 15: GSPropBodyBox.push_all (the whole roster pushed in one call); GSPropBodyPush (pushes given in GameSpice Sim).
+# 16: GSPropBodySwings (hinged toys swung in GameSpice Sim); the box's
+#    advance keeps its toys' rests there too.
 # 17: GSPropBodyBox.blast_sight (a wall stops a blast's push).
 # 18: GSPropPhysField (a map's physics props and exploding barrels, run in GameSpice Sim 212; static without it).
 const LEVEL := 18
