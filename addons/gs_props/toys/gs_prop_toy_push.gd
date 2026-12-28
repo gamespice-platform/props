@@ -105,6 +105,11 @@ func bearing(feet: Vector3) -> PackedInt32Array:
 	return _kernel.call(&"bearing", feet)  # perf-lint: allow dynamic_call GameSpice Sim is optional, so its class is not typed
 
 
+## [method bearing] for everybody who stands: the toy, then the person, for each toy near a foot.
+func bearing_all(feet: PackedVector3Array) -> PackedInt32Array:
+	return _kernel.call(&"bearing_all", feet)  # perf-lint: allow dynamic_call GameSpice Sim is optional, so its class is not typed
+
+
 ## Those of [param toys] the box's tick has something to do for: all but the ones left asleep by [method settle].
 func stirring(toys: Array[GSPropBody], kill_y: float) -> Array[GSPropBody]:
 	_list(toys)

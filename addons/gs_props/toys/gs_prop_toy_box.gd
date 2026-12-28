@@ -533,6 +533,21 @@ func push_from_unfiltered(feet: Vector3, velocity: Vector3, radius: float, heigh
 	return n
 
 
+## [method stand_on] for everybody whose feet are on something, in one call a tick. How many toys took weight.
+func stand_all(feet: PackedVector3Array, mass: float) -> int:
+	if not authoritative or not rules.enabled or feet.is_empty() or not _kernel_ready():
+		return 0
+	var n := 0
+	var found := _push.bearing_all(feet)
+	for k in range(0, found.size(), 2):
+		var t: GSPropBody = toys[found[k]]
+		var at := feet[found[k + 1]]
+		if is_instance_valid(t) and t.body != null and _near(t, at, 3.0) and t.stand_on(at, mass, gravity):
+			t.touched_at = _now
+			n += 1
+	return n
+
+
 ## A person of [param mass] kg standing at [param feet] this tick. Server side.
 func stand_on(feet: Vector3, mass: float) -> int:
 	if not authoritative or not rules.enabled:
