@@ -49,7 +49,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 - A definition is checkable without its scene; numbers go on `GSPropDef`, never in a script on the prop (a pack's `class_name` does not resolve). [spawning](docs/spawning.md#a-definition-is-checkable-without-loading-the-scene)
 - `GSPropDef.mass` is assigned before the body enters the tree. [spawning](docs/spawning.md#a-definition-is-checkable-without-loading-the-scene)
 - `spawn` (3D) and `spawn_2d` stay separate; the wrong dimension is refused and freed. Write `instance.position()`, never `instance.node.global_position`. [spawning](docs/spawning.md#a-prop-is-not-always-a-3d-one)
-- Every limit has a reason; cooldowns run on simulated seconds advanced by the host, never a wall clock. [spawning](docs/spawning.md#the-limits-and-why-each-one-exists)
+- Every limit has a reason; cooldowns run on simulated seconds (`clock_from_physics`, or the host's `advance`), never a wall clock. [spawning](docs/spawning.md#the-limits-and-why-each-one-exists)
 - A refusal names the limit it hit; who gets more is `limit_resolver`, never this addon. [spawning](docs/spawning.md#counts-per-kind-and-a-players-own-limits)
 - Ownership and undo are two lists; passing the undo depth never disowns. Departed players' props are disowned even when kept. [spawning](docs/spawning.md#ownership-and-undo-are-two-different-lists)
 - Protection is the spawner's (`set_protected`), asked by every tool and every damage path. [spawning](docs/spawning.md#protected-owners)

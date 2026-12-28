@@ -59,6 +59,9 @@ const REASON_ADMIN := &"admin"
 ## Where spawned props are added. Defaults to this node.
 @export var world_ref: GSNodeRef = null
 
+## Reads the clock from the engine's physics ticks, so the host needs no per-tick call. [method advance] still moves it further. Set it before the first spawn.
+@export var clock_from_physics: bool = false
+
 @export_group("Role")
 
 ## Whether this spawner may actually create props.
@@ -93,7 +96,7 @@ var _undo: Dictionary = {}
 ## Player id -> seconds of simulated time when they last spawned.
 var _last_spawn: Dictionary = {}
 
-## Simulated seconds, advanced by the host. See [method advance].
+## Simulated seconds the host added. See [method advance] and [method now].
 ##
 ## [b]Not a wall clock.[/b] The cooldown has to be the same on a server that stalls
 ## for a second as on one that does not, and a wall clock lets a player who lags the
@@ -121,9 +124,16 @@ func _ready() -> void:
 		})
 
 
-## Advances the spawner's clock. Call once per simulated tick with the tick duration.
+## Moves the spawner's clock on. Call once per simulated tick with the tick duration, or set [member clock_from_physics] and do not.
 func advance(delta: float) -> void:
 	_now += delta
+
+
+## Simulated seconds the cooldown is measured on. A stalled server runs fewer physics ticks, so this is no wall clock either.
+func now() -> float:
+	if clock_from_physics:
+		return _now + float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
+	return _now
 
 
 # --- Spawning --------------------------------------------------------------
@@ -295,7 +305,7 @@ func _adopt(def: GSPropDef, body: Node, player_id: StringName) -> GSPropInstance
 	instance.node = body
 	instance.owner_id = player_id
 	instance.instance_id = body.get_instance_id()
-	instance.spawned_at = _now
+	instance.spawned_at = now()
 
 	_props[instance.instance_id] = instance
 	_live.watch(body)
@@ -311,7 +321,7 @@ func _adopt(def: GSPropDef, body: Node, player_id: StringName) -> GSPropInstance
 
 	_trim_undo(player_id)
 
-	_last_spawn[player_id] = _now
+	_last_spawn[player_id] = now()
 	spawn_count += 1
 
 	spawned.emit(instance)
@@ -406,7 +416,7 @@ func may_spawn(def: GSPropDef, player_id: StringName) -> GSResult:
 		)
 
 	if limits.spawn_interval > 0.0 and _last_spawn.has(player_id):
-		var elapsed := _now - float(_last_spawn[player_id])
+		var elapsed := now() - float(_last_spawn[player_id])
 
 		if elapsed < limits.spawn_interval:
 			return GSResult.fail(

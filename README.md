@@ -41,7 +41,7 @@ add_child(spawner)
 
 spawner.refused.connect(func(player, prop, reason): tell(player, reason))
 
-spawner.advance(delta)                                 # every tick, in seconds
+spawner.clock_from_physics = true                      # or advance(delta) every tick, in seconds
 spawner.spawn(&"crate", player_id, aim_point, Basis.IDENTITY)
 spawner.undo(player_id)
 spawner.player_left(player_id)                         # removes their props

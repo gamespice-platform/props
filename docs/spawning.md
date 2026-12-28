@@ -40,7 +40,7 @@ A sandbox without limits lasts about four minutes, and the failure is mostly not
 | `per_player_frozen` | A builder who freezes a thousand pieces. Separate from the physics budget because a frozen prop costs nothing to simulate, so they should be allowed more. Checked by `GSPhysGun.freeze_held`; unfreezing is never refused, because a limit that stopped a moderator tidying up would fight its own operator |
 | `max_size` | The one model that is the size of the map. A **ceiling**, where `cost` is a budget. Checked by `GSPropSpawner.may_spawn` |
 
-The clock the cooldown runs on is **simulated seconds, advanced by the host**, never a wall clock. A wall clock lets a player who lags the server spawn faster than one who does not.
+The clock the cooldown runs on is **simulated seconds**, never a wall clock: the engine's physics ticks with `clock_from_physics`, or what the host adds with `advance(delta)`. A wall clock lets a player who lags the server spawn faster than one who does not.
 
 `clean_up_on_leave = false` (a persistent build server) still **disowns** the departed player's props. Without that, the budget of somebody who left is held against them for ever.
 
