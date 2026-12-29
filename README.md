@@ -4,6 +4,14 @@ A sandbox for Godot games: players spawn props (crates, furniture, anything with
 
 The server owns every prop and clients only draw what it sends, because physics does not come out identical on two machines. Limits keep a sandbox server alive: per-player budget, spawn delay, frozen-prop limit, undo list, a server-wide limit, and clean-up when a player leaves.
 
+## In game
+
+Playlot's sandbox is built on this addon. The spawn menu is the game's own screen over the prop catalogue.
+
+| ![spawning from the catalogue](https://raw.githubusercontent.com/zees-games/game-playlot/main/docs/screenshots/spawn-menu.png) | ![toys placed in the park](https://raw.githubusercontent.com/zees-games/game-playlot/main/docs/screenshots/park-toys.png) |
+| --- | --- |
+| Playlot: spawning from the catalogue | Playlot: toys placed in the park |
+
 ## Install / Getting started
 
 1. Get [Godot 4.7](https://godotengine.org/download).
