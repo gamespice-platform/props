@@ -16,24 +16,22 @@ var _own: Array[GSPropBody] = []
 var _changed: Array[Node3D] = []
 
 
+## The node that runs [method run] for [param box] on its own ticks; null without GameSpice Sim.
+func ticker(box: Node) -> Node:
+	return _kernel.ticker(box, self) if _start() else null
+
+
 ## One step of [param delta] seconds: the uses first, then the knocks.
+# native-twin: GSSimToyKnocks.run
 func run(toys: Array[GSPropBody], delta: float) -> void:
-	if _kernel == null:
-		if not ClassDB.class_exists(NATIVE_CLASS):
-			return
+	if _start():
+		_kernel.run(self, toys, delta)
+
+
+func _start() -> bool:
+	if _kernel == null and ClassDB.class_exists(NATIVE_CLASS):
 		_kernel = ClassDB.instantiate(NATIVE_CLASS)
-	if toys != _listed:
-		_load(toys)
-	if not _changed.is_empty():
-		_take_changes()
-	for t in _own:
-		if is_instance_valid(t):
-			t.sense(delta)
-	var knocks: PackedFloat64Array = _kernel.call(&"tick", delta)  # perf-lint: allow dynamic_call GameSpice Sim is optional, so its class is not typed
-	for k in range(0, knocks.size(), 5):
-		var at := int(knocks[k])
-		if is_instance_valid(_listed[at]):
-			_listed[at].knocked(Vector3(knocks[k + 1], knocks[k + 2], knocks[k + 3]), knocks[k + 4])
+	return _kernel != null
 
 
 func _load(toys: Array[GSPropBody]) -> void:

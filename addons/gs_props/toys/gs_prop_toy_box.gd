@@ -36,6 +36,12 @@ var _launchers: Array[GSPropBody] = []
 var _launchers_of: int = -1
 
 
+func _ready() -> void:
+	var ticker := _senses.ticker(self)
+	if ticker != null:
+		add_child(ticker, false, Node.INTERNAL_MODE_BACK)
+
+
 ## The placement format, normalised: `{toy, at, yaw, links, on?}`, or empty when it is not one.
 static func normal_placement(raw: Variant) -> Dictionary:
 	if not (raw is Dictionary):
@@ -500,16 +506,6 @@ func reset() -> void:
 
 
 # --- Drawing ------------------------------------------------------------------------
-
-func _physics_process(delta: float) -> void:
-	if draw and authoritative and rules.enabled:
-		_senses.run(toys, delta)
-
-
-func _process(delta: float) -> void:
-	if draw and not authoritative and rules.enabled:
-		_senses.run(toys, delta)
-
 
 func _on_toy_sound(id: StringName, at: Vector3, strength: float) -> void:
 	sound.emit(id, at, strength)

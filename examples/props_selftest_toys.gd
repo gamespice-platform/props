@@ -423,14 +423,14 @@ func _test_toy_mirror() -> void:
 	_check(ball.body.global_position.distance_to(up + Vector3(3, 2, 1)) < 0.01, "posed where the server says")
 	var horn := toys.toy(_index(toys, "horn"))
 	horn.show_state(Vector3.ZERO, Quaternion.IDENTITY, false, 1)
-	toys._process(1.0 / 60.0)
+	toys._senses.run(toys.toys, 1.0 / 60.0)
 	_check(heard.has(GSPropBodySounds.HORN), "a use count that moved is heard", str(heard))
 	# A ball dropped onto the floor (in the server's states) is heard landing.
 	heard.clear()
 	for i in range(20):
 		var y := maxf(2.0 - 0.12 * float(i), 0.5)
 		ball.show_state(up + Vector3(3, y, 1), Quaternion.IDENTITY, false, 0)
-		toys._process(1.0 / 60.0)
+		toys._senses.run(toys.toys, 1.0 / 60.0)
 	_check(heard.has(GSPropBodySounds.BOUNCE), "and a ball stopping short on the floor is heard", str(heard))
 	var aimed := toys.aimed(up + Vector3(3, 2, 4), Vector3(0, 0, -1), 4.0)
 	_check(aimed == ball.index, "the use prompt finds a client's toy along the look")

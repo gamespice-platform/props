@@ -165,5 +165,3 @@ addons/gs_props/toys/gs_prop_toy.gd::surface_velocity::hot_gdscript	3
 addons/gs_props/toys/gs_prop_toy.gd::take_changes::hot_gdscript	5
 addons/gs_props/toys/gs_prop_toy.gd::usable::hot_gdscript	1
 addons/gs_props/toys/gs_prop_toy.gd::use::hot_gdscript	32
-addons/gs_props/toys/gs_prop_toy_box.gd::_physics_process::hot_gdscript	2
-addons/gs_props/toys/gs_prop_toy_box.gd::_process::hot_gdscript	2

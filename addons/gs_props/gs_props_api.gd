@@ -35,5 +35,7 @@ extends RefCounted
 # 18: GSPropPhysField (a map's physics props and exploding barrels, run in GameSpice Sim 212; static without it).
 # 19: the toy box's tick, pushes and weights are GameSpice Sim's (its API 369): GSPropBodyPush, GSPropBody.push_from and
 #    stand_on, the box's unfiltered walks and its _lost hook are gone; GSPropBridge lost step, report and strain.
-const LEVEL := 19
+# 20: needs GameSpice Sim API 409: GSToolView, GSPropPhysField and GSPropBodyBox have no _process; a GameSpice Sim child node
+#    runs them.
+const LEVEL := 20
 const OLDEST := 19

@@ -5,6 +5,7 @@ extends Node3D
 ## It joins `gs_view_model`, so GameSpice Menu's applier hands it `viewmodel_fov` like any other held model.
 
 const CHANNEL := "props.toolview"
+const LENS_CLASS := &"GSSimToolLens"
 ## The lens and depth the model is authored at; the same numbers a held weapon model uses.
 const REFERENCE_FOV := GSViewLens.REFERENCE_FOV
 const REFERENCE_DEPTH := GSViewLens.REFERENCE_DEPTH
@@ -19,7 +20,8 @@ const MAX_PULL_IN := GSViewLens.MAX_PULL_IN
 ## A dome on a short body (a launcher) rather than a long barrel.
 @export var domed: bool = false
 
-var _kick: float = 0.0
+## GameSpice Sim's child node: the recoil and the lens, every drawn frame. Without the library the model draws under the camera's own lens.
+var _ticker: Node = null
 var _camera: Camera3D = null
 
 
@@ -52,22 +54,22 @@ func set_hands_fov_at_4_3(horizontal: float) -> void:
 
 ## A short recoil, for a tool that was just used.
 func kick() -> void:
-	_kick = 1.0
+	if _ticker != null:
+		_ticker.kick()
 
 
 func describe() -> Dictionary:
-	return {"hands_fov": hands_fov, "domed": domed, "kick": _kick, "camera": _camera != null}
+	return {"hands_fov": hands_fov, "domed": domed, "kick": _ticker.kick_left() if _ticker != null else 0.0, "camera": _camera != null}
 
 
 func _init() -> void:
 	add_to_group(&"gs_view_model")
+	if ClassDB.class_exists(LENS_CLASS):
+		_ticker = ClassDB.instantiate(LENS_CLASS)
+		add_child(_ticker, false, Node.INTERNAL_MODE_BACK)
 
 
-func _process(delta: float) -> void:
-	_kick = maxf(0.0, _kick - delta * 6.0)
-	GSViewLens.apply(self, _find_camera(), hands_fov, 1.0, _kick * 0.05)
-
-
+## GSSimToolLens asks this until there is a camera.
 func _find_camera() -> Camera3D:
 	if _camera != null and is_instance_valid(_camera):
 		return _camera

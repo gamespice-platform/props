@@ -53,6 +53,8 @@ var look: Look = null
 var debris: Debris = null
 
 var _native: Object = null
+## The Rust child that plays a client's copy every drawn frame and calls [method _tell] when something happened.
+var _ticker: Node = null
 var _bodies: Array[Body] = []
 var _rows: Array[Dictionary] = []
 var _tints := PackedColorArray()
@@ -243,6 +245,9 @@ func clear() -> void:
 	_rows.clear()
 	_tints.clear()
 	_native = null
+	if _ticker != null:
+		_ticker.queue_free()
+		_ticker = null
 
 
 ## What a first explosion would compile, to be drawn once under a loading cover (GSLoadGate.warm_up).
@@ -261,15 +266,6 @@ func _exit_tree() -> void:
 		mirror.call(&"remove_mover", body)
 
 
-# native-twin: GSSimPropField.play
-func _process(delta: float) -> void:
-	if _native == null or authoritative:
-		return
-	var waiting: int = _native.call(&"play", delta)  # perf-lint: allow dynamic_call one call per frame; the class is optional, so named
-	if waiting > 0:
-		_tell()
-
-
 func _start_native() -> bool:
 	if _native != null:
 		return true
@@ -280,7 +276,8 @@ func _start_native() -> bool:
 	_native.call(&"configure", rules)  # perf-lint: allow dynamic_call once per map
 	if not authoritative:
 		_native.call(&"follow")  # perf-lint: allow dynamic_call once per map
-	set_process(not authoritative)
+		_ticker = _native.ticker(self)
+		add_child(_ticker, false, Node.INTERNAL_MODE_BACK)
 	if draw:
 		_load_looks()
 	return true
