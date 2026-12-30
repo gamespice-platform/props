@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Physics props (toys)
 
 **Naming (owner 2026-11-08):** the early "toys" idea has matured into physics props: loose and fixed rigid-body things on a map. The classes are `GSPropBody*` now (the `GSPropToy*` names remain as deprecated alias subclasses in `toys/legacy/`) and the cvars are `sv_physprops*` (`sv_toys*` remain registered as aliases that follow them). The `toys` JSON key and the `TOYS` wire event keep the old name on purpose, so nothing on the wire, in saved config or in map data breaks. (`sv_props` was taken by Airdrift.) **Placement policy:** a game places physics props on a map only where they belong: Playlot, prop hunt, murder mystery and hide n seek. Deathmatch, deathrun and zombie maps place none (their built-ins do not; the cvar `sv_physprops 0` removes any that map data still carries).

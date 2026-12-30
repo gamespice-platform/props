@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Breaking a prop, and standing on one
 
 Both were once listed as deliberately absent, and both came back when a game (mg-buses-from-hell) turned up that is about them: a crate you climb onto to escape a bus, and one you break with a hammer to deny somebody else the same. The old entries were right about the boundary and wrong about the gap.

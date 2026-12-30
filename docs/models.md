@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Models as props
 
 `GSPropModel` and `GSPropFolder` turn a `.glb` or `.gltf` file into a `GSPropDef` with no code, so a game's menu can offer real objects and a player or operator can add their own by copying a file.

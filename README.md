@@ -289,6 +289,8 @@ Import the project once, then run `examples/props_selftest.tscn` headless with G
 
 - [`docs/README.md`](docs/README.md): index of the docs.
 - [`docs/spawning.md`](docs/spawning.md), [`docs/models.md`](docs/models.md), [`docs/pieces.md`](docs/pieces.md), [`docs/tools.md`](docs/tools.md), [`docs/toys.md`](docs/toys.md), [`docs/hunt.md`](docs/hunt.md), [`docs/damage-and-carry.md`](docs/damage-and-carry.md).
+- [`docs/history.md`](docs/history.md): The bugs, and how each looked.
+- [`docs/phys-props.md`](docs/phys-props.md): GSPropPhysField: a map's crates and exploding barrels, what a game wires, the rows, the packets, the look.
 
 ## Status
 

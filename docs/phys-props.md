@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Physics props on a map
 
 `GSPropPhysField` is the node a game adds to make a map's crates, barrels and furniture move: people push them and stand behind them, shots knock them about, blasts throw them, and a prop with `explode` blows up and sets off its neighbours.

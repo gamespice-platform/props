@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Pieces: collision shaped like the model
 
 `GSPropPieces` turns a placed prop's one box into a few convex hulls that follow the model: a tree becomes its trunk, its branches and its leaf clumps; a table its top and legs; a sofa its seat, back and arms.

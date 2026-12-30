@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # A player hiding as a prop (`hunt/`)
 
 The hide-and-seek games turn a player into a prop, and the arithmetic of that is the same in every one of them and has to be the same on both ends of a wire. mg-prop-hunt is the first user.
