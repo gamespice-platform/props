@@ -1,38 +1,34 @@
 extends "props_selftest_toy_reuse.gd"
 
-## A roster walking into a box of toys: GameSpice Sim's push against a plain walk over every toy, and the overrides it must keep.
+## A roster walking into a box of toys: one by one against all at once, and the overrides it must keep.
 
 
 func _test_toy_push() -> void:
-	_section("toy pushes: the same as asking every toy, a roster in one call, overrides kept")
+	_section("toy pushes: a roster in one call is each person alone, overrides kept")
 	var made := _scatter_box(200)
 	var box: GSPropBodyBox = made[1]
 	await _step_physics(30)
 	var crowd := _crowd(box)
 	var singly := _outcome(box, crowd, Walk.SINGLY)
-	var before := box._push.pushes()
+	var before := int(box._native.pushes())
 	var roster := _outcome(box, crowd, Walk.TOGETHER)
-	var native_pushes := box._push.pushes() - before
-	var by_script := _outcome(box, crowd, Walk.EVERY_TOY)
-	print("COUNT GSSimToyPush: %d native pushes of %d" % [native_pushes, int(roster[0])])
-	_check(int(by_script[0]) > 20, "the crowd walks into enough toys to compare", "%s pushes" % by_script[0])
-	_check(singly == by_script, "a person at a time: the same toys, velocities and sleepers as every toy asked",
-		_first_difference(box, singly, by_script))
-	_check(roster == by_script, "push_all: the same as each person alone",
-		"%s vs %s pushes" % [roster[0], by_script[0]])
+	var native_pushes := int(box._native.pushes()) - before
+	print("COUNT GSSimToyBox: %d native pushes of %d" % [native_pushes, int(roster[0])])
+	_check(int(singly[0]) > 20, "the crowd walks into enough toys to compare", "%s pushes" % singly[0])
+	_check(roster == singly, "push_all: the same toys, velocities and sleepers as each person alone",
+		_first_difference(box, roster, singly))
 	_check(native_pushes > 0 and native_pushes <= int(roster[0]), "loose toys are pushed in GameSpice Sim",
 		"%d of %s" % [native_pushes, roster[0]])
 
 	await _check_settled(box)
 	_check_swings(box)
-	_check_tend(box)
 	_check_tick_overrides(box)
 	await _check_push_overrides(box)
 	made[0].queue_free()
 	_done()
 
 
-enum Walk { SINGLY, TOGETHER, EVERY_TOY }
+enum Walk { SINGLY, TOGETHER }
 
 
 ## A hundred and twenty people round the toys, moving: `[feet, velocities, radii, heights]`.
@@ -64,10 +60,7 @@ func _outcome(box: GSPropBodyBox, crowd: Array, how: Walk) -> Array:
 		n = box.push_all(crowd[0], crowd[1], crowd[2], crowd[3])
 	else:
 		for i in (crowd[0] as PackedVector3Array).size():
-			if how == Walk.SINGLY:
-				n += box.push_from(crowd[0][i], crowd[1][i], 0.35, 1.8)
-			else:
-				n += box.push_from_unfiltered(crowd[0][i], crowd[1][i], 0.35, 1.8)
+			n += box.push_from(crowd[0][i], crowd[1][i], 0.35, 1.8)
 	var out: Array = [n]
 	for t in box.toys:
 		out.append(t.touched_at)
@@ -103,7 +96,7 @@ func _check_settled(box: GSPropBodyBox) -> void:
 		await get_tree().physics_frame
 	var asleep: GSPropBody = null
 	for t in box.toys:
-		if t.body != null and t.body.sleeping and box._settled(t):
+		if t.body != null and t.body.sleeping and not t._driven:
 			asleep = t
 	var gone: Array[GSPropBody] = []
 	var hear := func(t: GSPropBody) -> void: gone.append(t)
@@ -174,7 +167,7 @@ func _check_swings(box: GSPropBodyBox) -> void:
 	for t in hinged:
 		hung.append(t.body.transform)
 		box._swings.drop(t)
-	box._swings._physics_process(1.0 / 60.0)
+	box._swings._kernel.step(1.0 / 60.0)
 	var still := true
 	for i in hinged.size():
 		still = still and hinged[i].body.transform == hung[i]
@@ -199,73 +192,11 @@ func _swung(box: GSPropBodyBox, hinged: Array[GSPropBody]) -> Array:
 		for t in hinged:
 			if tick % 40 < 15:
 				t._torque += Vector3(60, 0, 90) * t._axes()
-		box._swings._physics_process(1.0 / 60.0)
+		box._swings._kernel.step(1.0 / 60.0)
 		if tick % 30 == 29:
 			for t in hinged:
 				out.append_array([t._angle, t._spin, t.body.transform])
 	return out
-
-
-## The box's own tick, in GameSpice Sim and as a box that decides its losses itself: who rests, sleeps, stays awake past the cap, and is lost.
-func _check_tend(box: GSPropBodyBox) -> void:
-	var by_kernel := _tended(box, true)
-	var held := box._push.holds_rests()
-	var by_script := _tended(box, false)
-	_check(by_kernel == by_script and int(by_script[0]) == 1, "the box's tick is the same in GameSpice Sim as toy by toy",
-		"%s and %s lost, first apart at %d" % [by_kernel[0], by_script[0], _first_apart(by_kernel, by_script)])
-	_check(held and not box._push.holds_rests(), "the rests are held in GameSpice Sim, and handed back", str(held))
-	box._push._own_tend = false
-
-
-func _first_apart(a: Array, b: Array) -> int:
-	for i in mini(a.size(), b.size()):
-		if a[i] != b[i]:
-			return i
-	return -1 if a.size() == b.size() else mini(a.size(), b.size())
-
-
-func _tended(box: GSPropBodyBox, native: bool) -> Array:
-	box._push.take_back()
-	box._push.unsettle()
-	box._calm.clear()
-	box._rested.clear()
-	box._push._own_tend = not native
-	var loose: Array[GSPropBody] = []
-	for t in box.toys:
-		if t.body != null and not t._driven:
-			t.still_for = 0.0
-			t.touched_at = float(loose.size() % 7)
-			t.body.sleeping = false
-			loose.append(t)
-	loose[3].body.global_position = loose[3].rest.origin
-	var out: Array = [0]
-	var hear := func(_t: GSPropBody) -> void: out[0] += 1
-	var _c := box.lost.connect(hear)
-	for tick in 120:
-		for i in loose.size():
-			if tick % 45 == 0:
-				loose[i].body.sleeping = false
-				loose[i].body.linear_velocity = Vector3(i % 4, 0, 0) * 0.04 * float(1 + i % 5)
-				loose[i].body.angular_velocity = Vector3.ZERO
-		if tick == 70:
-			loose[3].body.global_position = Vector3(0, box.kill_y - 5.0, 0)
-		box.advance(1.0 / 60.0)
-		if tick % 10 == 9:
-			for t in box.toys:
-				out.append(box.has_rested(t))
-				if t.body != null:
-					out.append_array([t.body.sleeping, t.body.linear_velocity, t.body.global_position])
-	box.lost.disconnect(hear)
-	return out
-
-
-## A box that decides itself what is lost.
-class KeepingBox extends GSPropBodyBox:
-	var asked := 0
-
-	func _lost(_t: GSPropBody, _delta: float) -> bool:
-		asked += 1
-		return false
 
 
 ## A hinged toy that turns its own way.
@@ -275,18 +206,15 @@ class OwnHinge extends GSPropBody:
 
 
 func _check_tick_overrides(box: GSPropBodyBox) -> void:
-	var own := KeepingBox.new()
+	var own := GSPropBodyBox.new()
 	own.catalogue = box.catalogue
 	add_child(own)
-	var _t := own.add_toy(&"beach_ball", Vector3(0, 400, 0))
-	own.advance(1.0 / 60.0)
-	_check(own.asked == 1, "a box that overrides _lost is still asked with native on", str(own.asked))
 	var hinge := OwnHinge.new()
 	own.add_child(hinge)
 	hinge.build(box.catalogue.get_def(&"seesaw"), {"toy": "seesaw", "at": [0, 0, 0]}, {})
 	own._swing(hinge)
 	hinge._spin = Vector3.ONE
-	own._swings._physics_process(1.0 / 60.0)
+	own._swings._kernel.step(1.0 / 60.0)
 	_check(hinge._row >= 0 and hinge._angle.y > 0.0 and hinge._angle.x == 0.0 and hinge._angle.z == 0.0,
 		"a hinged toy with its own axes turns about them", "row %d, %s" % [hinge._row, hinge._angle])
 	own.queue_free()

@@ -46,9 +46,6 @@ var rest: Transform3D = Transform3D.IDENTITY
 ## untouched to sleep first.
 var touched_at: float = -INF
 
-## Seconds the moving part has been at rest while awake, for [member GSPropBodyBox.sleep_after].
-var still_for: float = 0.0
-
 ## Collision: loose kinds go on `loose`, everything else (and every fixed part) on `solid`.
 var layers: Dictionary = {}
 

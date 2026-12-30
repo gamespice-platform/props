@@ -4,7 +4,7 @@ extends "props_selftest_liquid.gd"
 
 
 func _test_toys_prefilter() -> void:
-	_section("toy box push_from: the prefilter gives the unfiltered result, and is faster")
+	_section("toy box push_from: a hundred people one by one and at once move the same toys")
 	var made_a := _scatter_box(300)
 	var made_b := _scatter_box(300)
 	# Far apart, or the two boxes' toys collide with each other.
@@ -28,12 +28,14 @@ func _test_toys_prefilter() -> void:
 	var why := ""
 	var pushed := 0
 	for i in range(100):
-		var na := a.push_from(feet[i], vel[i], 0.35, 1.8)
-		var nb := b.push_from_unfiltered(feet[i] + Vector3(1000, 0, 0), vel[i], 0.35, 1.8)
-		pushed += na
-		if na != nb:
-			why += "count %d: %d vs %d; " % [i, na, nb]
-		same = same and na == nb
+		pushed += a.push_from(feet[i], vel[i], 0.35, 1.8)
+	var apart := PackedVector3Array()
+	for at in feet:
+		apart.append(at + Vector3(1000, 0, 0))
+	var at_once := b.push_all(apart, PackedVector3Array(vel), PackedFloat64Array([0.35]), PackedFloat64Array([1.8]))
+	if pushed != at_once:
+		same = false
+		why = "count %d vs %d; " % [pushed, at_once]
 	for i in range(a.count()):
 		var ta := a.toys[i]
 		var tb := b.toys[i]
@@ -43,7 +45,7 @@ func _test_toys_prefilter() -> void:
 		if ta.touched_at != tb.touched_at:
 			why += "toy %d %s; " % [i, ta.kind]
 		same = same and ta.touched_at == tb.touched_at
-	_check(same and pushed > 0, "100 players over 300 toys: the same count and the same toys moved as the unfiltered path", "%d pushes %s" % [pushed, why.left(300)])
+	_check(same and pushed > 0, "100 players over 300 toys: the same count and the same toys moved in one call", "%d pushes %s" % [pushed, why.left(300)])
 	for _i in range(120):
 		a.advance(1.0 / 60.0)
 		await get_tree().physics_frame
@@ -52,23 +54,13 @@ func _test_toys_prefilter() -> void:
 		if t.body != null and t.body.sleeping:
 			asleep += 1
 	_check(a.count() == 300 and asleep > 0, "advance over settled sleepers keeps every toy and sleeps some", "%d asleep of %d" % [asleep, a.count()])
-	var t0 := Time.get_ticks_usec()
-	for i in range(100):
-		var _n := a.push_from(feet[i], vel[i], 0.35, 1.8)
-	var filtered := Time.get_ticks_usec() - t0
-	t0 = Time.get_ticks_usec()
-	for i in range(100):
-		var _n := a.push_from_unfiltered(feet[i], vel[i], 0.35, 1.8)
-	var plain := Time.get_ticks_usec() - t0
-	print("BENCH push_from 100 players x 300 toys: filtered %.2f ms, unfiltered %.2f ms (%.2fx)" % [filtered / 1000.0, plain / 1000.0, plain / maxf(filtered, 1.0)])
-	_check(filtered <= plain * 1.25, "the prefiltered push_from is not slower than the unfiltered one (timing noise allowed)", "%d us vs %d us" % [filtered, plain])
 	made_a[0].queue_free()
 	made_b[0].queue_free()
 	_done()
 
 
 func _test_toys_grid_moving() -> void:
-	_section("toy box grid: moving toys and toys crossing cells give the brute-force result")
+	_section("toy box grid: moving toys and toys crossing cells are found where they are")
 	var made := _scatter_box(200)
 	var box: GSPropBodyBox = made[1]
 	await _step_physics(20)
@@ -102,18 +94,20 @@ func _test_toys_grid_moving() -> void:
 			for t in box.toys:
 				set1.append(t.touched_at)
 				t.touched_at = -1.0
-			var n2 := box.push_from_unfiltered(feet, vel, 0.35, 1.8)
-			var s2 := box.stand_on_unfiltered(feet, 80.0)
+			var n2 := box.push_all(PackedVector3Array([feet]), PackedVector3Array([vel]), PackedFloat64Array([0.35]), PackedFloat64Array([1.8]))
+			var s2 := box.stand_all(PackedVector3Array([feet]), 80.0)
 			var set2 := []
 			for t in box.toys:
 				set2.append(t.touched_at)
+				if t.touched_at >= 0.0 and Vector2(t.body.global_position.x - feet.x, t.body.global_position.z - feet.z).length() > 6.0:
+					bad += "round %d: a %s out of reach was pushed; " % [round_i, t.kind]
 			pushes += n1
 			stands += s1
 			if n1 != n2 or s1 != s2 or set1 != set2:
 				bad += "round %d: push %d/%d stand %d/%d; " % [round_i, n1, n2, s1, s2]
-	_check(bad.is_empty() and pushes > 0, "grid push_from matches brute force over 240 queries on moving toys", "%d pushes %s" % [pushes, bad.left(200)])
+	_check(bad.is_empty() and pushes > 0, "push_from and push_all find the same toys, all in reach, over 240 queries on moving toys", "%d pushes %s" % [pushes, bad.left(200)])
 	_check(crossed > 50, "the toys really crossed cells between rounds", str(crossed))
-	_check(stands >= 0 and bad.is_empty(), "grid stand_on matches brute force", "%d stands" % stands)
+	_check(stands >= 0 and bad.is_empty(), "stand_on and stand_all weigh on the same toys", "%d stands" % stands)
 	made[0].queue_free()
 	_done()
 
@@ -391,7 +385,7 @@ func _test_toys_freed() -> void:
 	var _a := toys.awake_count()
 	toys.advance(0.1)
 	var _b := toys.push_from(feet, Vector3.FORWARD, 0.4, 1.8)
-	var _c := toys.push_from_unfiltered(feet, Vector3.FORWARD, 0.4, 1.8)
+	var _c := toys.stand_all(PackedVector3Array([feet]), 80.0)
 	var _d := toys.stand_on(feet, 80.0)
 	var _e := toys.launch_for(feet, Vector3.DOWN)
 	var _f := toys.carry_for(feet, 0.1)

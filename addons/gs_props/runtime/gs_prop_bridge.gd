@@ -1,9 +1,10 @@
 class_name GSPropBridge
 extends Node3D
 
-## A plank bridge that sags under load and collapses under speed or weight. The caller reports
-## mass and speed ([method report]) and calls [method step] each tick; strain must stay above
-## [member rating] for [member hold] seconds, so one bump is not enough.
+## A plank bridge that sags under load and collapses under speed or weight. GameSpice Sim's GSSimBridgeDecks
+## ticks it: `bridge_report` takes a load's place, mass and speed, and strain must stay above
+## [member rating] for [member hold] seconds, so one bump is not enough. A deck that moves its own way is a script of
+## its own with `step(delta)`, `strain(mass, speed)` and `report(value)`, which are called instead.
 
 signal sagged(depth: float)
 signal collapsed
@@ -22,7 +23,7 @@ enum State { INTACT, COLLAPSED }
 
 var state: State = State.INTACT
 var sag: float = 0.0
-## A mirror of a deck simulated elsewhere: [method step] only draws, [method apply_remote] says
+## A mirror of a deck simulated elsewhere: the tick only draws, [method apply_remote] says
 ## what the authority reports. Nothing here decides a collapse or a rebuild.
 var remote: bool = false
 var _remote_sag: float = 0.0
@@ -33,13 +34,6 @@ var _peak: float = 0.0
 var _over: float = 0.0
 var _down: float = 0.0
 var _fall: float = 0.0
-
-
-## Strain of [param mass] kilograms at [param speed] m/s: heavier loads count for more, with
-## diminishing returns past [param soft_mass], and speed counts squared against [param ref_speed].
-static func strain(mass: float, speed: float, soft_mass: float = 8000.0, ref_speed: float = 7.0) -> float:
-	var s := speed / ref_speed
-	return mass / (mass + soft_mass) * (1.0 + s * s)
 
 
 ## Lays the deck from [param from] to [param to] (road surface points), [param width] across.
@@ -74,39 +68,6 @@ func build(from: Vector3, to: Vector3, width: float, material: Material, layers:
 	_deck.global_transform = _rest
 
 
-## Says how much strain something on the deck puts on it this tick; the largest counts.
-func report(value: float) -> void:
-	_peak = maxf(_peak, value)
-
-
-## Once a tick: moves the sag toward what was reported and applies the failure rule.
-func step(delta: float) -> void:
-	if _deck == null:
-		return
-	if remote:
-		_step_remote(delta)
-		return
-	if state == State.COLLAPSED:
-		_down += delta
-		_fall += delta
-		var drop := minf(_fall * _fall * 4.0, 12.0)
-		_deck.global_transform = Transform3D(_rest.basis.rotated(_rest.basis.z, minf(_fall * 0.4, 0.6)), _rest.origin - Vector3(0.0, drop, 0.0))
-		if _down >= restore_after:
-			_stand()
-		_peak = 0.0
-		return
-	var target := clampf(_peak / rating, 0.0, 1.0) * sag_max
-	var before := sag
-	sag = move_toward(sag, target, delta * 0.6)
-	if absf(sag - before) > 0.0 and absf(sag - target) < 0.001 and sag > 0.05:
-		sagged.emit(sag)
-	_deck.global_transform = Transform3D(_rest.basis, _rest.origin - Vector3(0.0, sag, 0.0))
-	_over = _over + delta if _peak > rating else 0.0
-	_peak = 0.0
-	if _over >= hold:
-		_collapse()
-
-
 ## Mirror side: the authority says the deck is down or standing and how far it has sagged.
 ## Turns [member remote] on, so the first report is the last time this deck decides anything.
 func apply_remote(down: bool, sag_depth: float) -> void:
@@ -116,16 +77,6 @@ func apply_remote(down: bool, sag_depth: float) -> void:
 		_collapse()
 	elif not down and state == State.COLLAPSED:
 		_stand()
-
-
-func _step_remote(delta: float) -> void:
-	if state == State.COLLAPSED:
-		_fall += delta
-		var drop := minf(_fall * _fall * 4.0, 12.0)
-		_deck.global_transform = Transform3D(_rest.basis.rotated(_rest.basis.z, minf(_fall * 0.4, 0.6)), _rest.origin - Vector3(0.0, drop, 0.0))
-		return
-	sag = move_toward(sag, _remote_sag, delta * 0.6)
-	_deck.global_transform = Transform3D(_rest.basis, _rest.origin - Vector3(0.0, sag, 0.0))
 
 
 ## Brings the deck down now.

@@ -1,9 +1,10 @@
 class_name GSPropBodySwings
 extends Node
-## The hinged toys of a [GSPropBodyBox] (swings, bags, see-saws, wobbly platforms, roundabouts), swung by GameSpice Sim's GSSimToySwings in one call a tick.
+## The hinged toys of a [GSPropBodyBox] (swings, bags, see-saws, wobbly platforms, roundabouts), swung by GameSpice Sim's GSSimToySwings in one call a tick, given by a GSSimToyTicker node this one holds.
 ## A toy's own `_axes` is read when it is taken on and its own `_turn` or `_pose` poses it; one with its own `_physics_process` is left to it. The box adds this node after its toys, so all move at the same point of the tick.
 
 const NATIVE_CLASS := &"GSSimToySwings"
+const TICKER_CLASS := &"GSSimToyTicker"
 ## A toy whose script has this swings itself.
 const TICK: PackedStringArray = ["_physics_process"]
 ## A toy whose script overrides one of these is posed by it.
@@ -20,8 +21,17 @@ func take(toy: GSPropBody) -> void:
 	_toys.append(toy)
 	if _kernel == null:
 		_kernel = GSNativeHooks.make(NATIVE_CLASS, "swings, see-saws and roundabouts stand still")
+		_start_ticking()
 	if _kernel != null:
 		_hand_over(toy)
+
+
+func _start_ticking() -> void:
+	if _kernel == null or not ClassDB.class_exists(TICKER_CLASS):
+		return
+	var ticker: Node = ClassDB.instantiate(TICKER_CLASS)
+	ticker.call(&"drive", _kernel)
+	add_child(ticker)
 
 
 ## Lets [param toy] go; it stands still until it is taken on again.
@@ -37,12 +47,6 @@ func native_count() -> int:
 		if is_instance_valid(_toys[i]) and _toys[i]._row >= 0:
 			n += 1
 	return n
-
-
-# native-twin: GSSimToySwings.step
-func _physics_process(delta: float) -> void:
-	if _kernel != null:
-		_kernel.step(delta)
 
 
 # hot-script: runs once per hinged toy, when it is built

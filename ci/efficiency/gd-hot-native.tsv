@@ -41,11 +41,8 @@ addons/gs_props/runtime/gs_liquid_index.gd::first_near::hot_gdscript	4
 addons/gs_props/runtime/gs_liquid_index.gd::is_for::hot_gdscript	1
 addons/gs_props/runtime/gs_prop_bridge.gd::_collapse::hot_gdscript	5
 addons/gs_props/runtime/gs_prop_bridge.gd::_stand::hot_gdscript	6
-addons/gs_props/runtime/gs_prop_bridge.gd::_step_remote::hot_gdscript	7
 addons/gs_props/runtime/gs_prop_bridge.gd::apply_remote::hot_gdscript	6
 addons/gs_props/runtime/gs_prop_bridge.gd::is_standing::hot_gdscript	1
-addons/gs_props/runtime/gs_prop_bridge.gd::step::hot_gdscript	24
-addons/gs_props/runtime/gs_prop_bridge.gd::strain::hot_gdscript	2
 addons/gs_props/runtime/gs_prop_buoyancy.gd::_act::hot_gdscript	17
 addons/gs_props/runtime/gs_prop_buoyancy.gd::apply::hot_gdscript	9
 addons/gs_props/runtime/gs_prop_buoyancy.gd::apply_indexed::hot_gdscript	9
@@ -142,9 +139,7 @@ addons/gs_props/toys/gs_prop_toy.gd::_measure_spin::hot_gdscript	22
 addons/gs_props/toys/gs_prop_toy.gd::_nudge::hot_gdscript	3
 addons/gs_props/toys/gs_prop_toy.gd::_pivot_global::hot_gdscript	1
 addons/gs_props/toys/gs_prop_toy.gd::_play_flourish::hot_gdscript	14
-addons/gs_props/toys/gs_prop_toy.gd::_point_velocity::hot_gdscript	1
 addons/gs_props/toys/gs_prop_toy.gd::_pose::hot_gdscript	2
-addons/gs_props/toys/gs_prop_toy.gd::_push_rim::hot_gdscript	15
 addons/gs_props/toys/gs_prop_toy.gd::_set_on::hot_gdscript	2
 addons/gs_props/toys/gs_prop_toy.gd::_show_on::hot_gdscript	10
 addons/gs_props/toys/gs_prop_toy.gd::_spin_by::hot_gdscript	2
@@ -162,11 +157,9 @@ addons/gs_props/toys/gs_prop_toy.gd::launch_for::hot_gdscript	12
 addons/gs_props/toys/gs_prop_toy.gd::listen_for_changes::hot_gdscript	7
 addons/gs_props/toys/gs_prop_toy.gd::moving::hot_gdscript	1
 addons/gs_props/toys/gs_prop_toy.gd::prompt::hot_gdscript	7
-addons/gs_props/toys/gs_prop_toy.gd::push_from::hot_gdscript	33
 addons/gs_props/toys/gs_prop_toy.gd::sense::hot_gdscript	19
 addons/gs_props/toys/gs_prop_toy.gd::sense_point::hot_gdscript	1
 addons/gs_props/toys/gs_prop_toy.gd::show_state::hot_gdscript	9
-addons/gs_props/toys/gs_prop_toy.gd::stand_on::hot_gdscript	9
 addons/gs_props/toys/gs_prop_toy.gd::state_transform::hot_gdscript	1
 addons/gs_props/toys/gs_prop_toy.gd::surface_velocity::hot_gdscript	3
 addons/gs_props/toys/gs_prop_toy.gd::take_changes::hot_gdscript	5

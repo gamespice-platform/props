@@ -13,9 +13,11 @@ extends "gs_prop_toy_parts.gd"
 ## spawning.md).
 ##
 ## [b]A person is not a rigid body.[/b] A character motor slides along a rigid body without
-## pushing it, so what a person does to a toy is said by the game every tick:
-## [method push_from] (walking into it), [method stand_on] (weight on a plank), [method use]
-## (the use key), [method hit] (a shot). The loose kinds are on a layer people do not collide
+## pushing it, so what a person does to a toy is said by the game every tick, for everybody at once:
+## [method GSPropBodyBox.push_all] (walking into it) and [method GSPropBodyBox.stand_all] (weight on a plank), both in
+## GameSpice Sim; and as it happens: [method use] (the use key), [method hit] (a shot). A toy whose script defines
+## `push_from(feet, velocity, radius, height, scale) -> bool` or `stand_on(feet, mass, gravity) -> bool` is asked that
+## instead, and answers whether it moved. The loose kinds are on a layer people do not collide
 ## with at all, so a ball rolls away from a person's shins instead of being a wall in the way.
 
 
@@ -100,11 +102,6 @@ func _nudge(point: Vector3, dv: Vector3) -> void:
 	var r := point - _pivot_global()
 	var w := r.cross(dv) / maxf(r.length_squared(), 0.04)
 	_spin += (global_basis.inverse() * w) * _axes()
-
-
-## The velocity of a point on the moving part, in world space.
-func _point_velocity(point: Vector3) -> Vector3:
-	return (global_basis * _spin).cross(point - _pivot_global())
 
 
 func usable() -> bool:
@@ -205,81 +202,6 @@ func _spin_by(rim_speed: float) -> void:
 	_spin.y = clampf(_spin.y + rim_speed / maxf(r, 0.1), -4.0, 4.0)
 
 
-## Somebody's capsule (feet at [param feet], [param radius], [param height]) moving at
-## [param velocity] this tick: a loose toy in its way is pushed ahead of it, a roundabout's rim
-## is turned along. Server side. True when it pushed.
-func push_from(feet: Vector3, velocity: Vector3, radius: float, height: float, scale: float = 1.0) -> bool:
-	if not authoritative or body == null:
-		return false
-	if kind == &"spinner":
-		return _push_rim(feet, velocity, radius, height)
-	if not GSPropBodyCatalogue.LOOSE.has(kind):
-		return false
-	var centre := body.global_position
-	var reach := _radius + radius
-	if centre.y < feet.y - _radius or centre.y > feet.y + height + _radius:
-		return false
-	var d := Vector3(centre.x - feet.x, 0.0, centre.z - feet.z)
-	var dist := d.length()
-	if dist > reach + 0.05:
-		return false
-	var n := d / dist if dist > 0.01 else Vector3(velocity.x, 0, velocity.z).normalized()
-	if n.length_squared() < 0.5:
-		return false
-	var approach := Vector3(velocity.x, 0, velocity.z).dot(n)
-	# Standing in it: out of the way, gently. Walking into it: ahead of the person, a little
-	# faster than they walk, as a foot sends a ball.
-	var want := maxf(approach * 1.3, 0.0) * scale
-	if dist < reach - 0.08:
-		want = maxf(want, 0.8)
-	var have := (_point_velocity(centre) if _driven else body.linear_velocity).dot(n)
-	if want - have < 0.05:
-		return false
-	if _driven:
-		# A swing's seat or a hanging bag: a heavy bag gives less to a walk than a seat does.
-		var give := 1.0 if kind == &"swing" else 0.5
-		_nudge(centre, n * (want - have) * give)
-		return true
-	var lift := (want - have) * 0.3 if kind == &"ball" and float(def.get("mass", 1.0)) < 3.0 else 0.0
-	# A pin or a barrel is pushed above its middle, so it tips as well as slides.
-	var at := Vector3(0, _size.y * 0.25, 0) if kind == &"pin" or kind == &"barrel" else Vector3.ZERO
-	_wake()
-	body.apply_impulse((n * (want - have) + Vector3(0, lift, 0)) * body.mass, at)
-	return true
-
-
-func _push_rim(feet: Vector3, velocity: Vector3, radius: float, height: float) -> bool:
-	var hub := body.global_position
-	if feet.y > hub.y + 0.1 or feet.y + height < hub.y - 0.1:
-		return false
-	var from_hub := Vector3(feet.x - hub.x, 0, feet.z - hub.z)
-	var dist := from_hub.length()
-	var r := _size.x * 0.5
-	if dist < 0.01 or absf(dist - r) > radius + 0.12:
-		return false
-	var tangent := Vector3.UP.cross(from_hub / dist)
-	var along := Vector3(velocity.x, 0, velocity.z).dot(tangent)
-	var rim := _spin.y * r
-	if absf(along) < 0.3 or absf(along) <= absf(rim) and signf(along) == signf(rim):
-		return false
-	_spin_by((along - rim) * 0.25)
-	return true
-
-
-## Somebody of [param mass] kg standing at [param feet] this tick: their weight on a see-saw or
-## a wobbly platform. Server side. True when it bore them.
-func stand_on(feet: Vector3, mass: float, p_gravity: float) -> bool:
-	if not authoritative or body == null or not (kind == &"seesaw" or kind == &"wobble"):
-		return false
-	var local := body.global_transform.affine_inverse() * feet
-	var half := Vector3(_size.x * 0.5 + 0.1, 0.0, _size.z * 0.5 + 0.25)
-	if absf(local.x) > half.x or absf(local.z) > half.z or local.y < -0.15 or local.y > 0.45:
-		return false
-	var torque := (feet - _pivot_global()).cross(Vector3(0, -mass * p_gravity, 0))
-	_torque += (global_basis.inverse() * torque) * _axes()
-	return true
-
-
 ## A shot or a blast: [param impulse] N·s along [param direction] at [param point]. Server side.
 func hit(point: Vector3, direction: Vector3, impulse: float) -> bool:
 	if not authoritative or impulse <= 0.0:
@@ -378,7 +300,6 @@ func reset_home(p_placement: Dictionary, at: Transform3D) -> void:  # perf-lint:
 	placement = p_placement
 	count = 0
 	touched_at = -INF
-	still_for = 0.0
 	_last_sense = Vector3.INF
 	_last_velocity = Vector3.ZERO
 	_sound_wait = 0.0
@@ -414,7 +335,6 @@ func _sleep_at_start() -> void:
 		PhysicsServer3D.body_set_state(body.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, spot)
 		body.global_transform = spot
 		rest = spot
-		GSPropBodyPush.homes_moved += 1
 	body.linear_velocity = Vector3.ZERO
 	body.angular_velocity = Vector3.ZERO
 	body.sleeping = true

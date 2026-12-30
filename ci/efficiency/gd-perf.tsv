@@ -91,7 +91,6 @@ addons/gs_props/toys/gs_prop_toy.gd::hit::dynamic_call	1
 addons/gs_props/toys/gs_prop_toy.gd::launch_for::dynamic_call	1
 addons/gs_props/toys/gs_prop_toy.gd::prompt::dynamic_call	2
 addons/gs_props/toys/gs_prop_toy.gd::prompt::string_build	4
-addons/gs_props/toys/gs_prop_toy.gd::push_from::dynamic_call	1
 addons/gs_props/toys/gs_prop_toy.gd::sense::dynamic_call	1
 addons/gs_props/toys/gs_prop_toy.gd::usable::dynamic_call	1
 addons/gs_props/toys/gs_prop_toy.gd::usable::string_build	1

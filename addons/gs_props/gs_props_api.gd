@@ -33,5 +33,7 @@ extends RefCounted
 #    advance keeps its toys' rests there too.
 # 17: GSPropBodyBox.blast_sight (a wall stops a blast's push).
 # 18: GSPropPhysField (a map's physics props and exploding barrels, run in GameSpice Sim 212; static without it).
-const LEVEL := 18
-const OLDEST := 1
+# 19: the toy box's tick, pushes and weights are GameSpice Sim's (its API 369): GSPropBodyPush, GSPropBody.push_from and
+#    stand_on, the box's unfiltered walks and its _lost hook are gone; GSPropBridge lost step, report and strain.
+const LEVEL := 19
+const OLDEST := 19

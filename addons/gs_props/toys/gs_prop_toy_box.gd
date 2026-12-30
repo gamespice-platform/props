@@ -21,15 +21,15 @@ extends "gs_prop_toy_box_setup.gd"
 ##   replicated entity per toy (the state is [method GSPropBody.state_transform], `on`, `count`);
 ## - [signal sound] into its audio, with [GSPropBodySounds]' rows in its catalogue.
 
-var _now: float = 0.0
-var _rested: Dictionary = {}
-var _calm: Dictionary = {}
+## GameSpice Sim's half: the clock, the rests, the losses, the pushes and the weights. A game's own native tick calls it
+## directly, so [method advance], [method push_all] and the rest only forward to it.
+var _native: RefCounted = GSNativeHooks.make(&"GSSimToyBox", "toys are not pushed, stood on, rested or sent home")
+## The box's clock in seconds, which [member GSPropBody.touched_at] is on.
+var _now: float:
+	get: return _native.clock() if _native != null else 0.0
 var _footprints: StaticBody3D = null
-## The physics frame of GameSpice Sim's last look at where the toys are.
-var _grid_frame: int = -1
 var _rules_connected: bool = false
 var _senses := GSPropBodySenses.new()
-var _push := GSPropBodyPush.new(_calm, _rested)
 var _swings: GSPropBodySwings = null
 ## The bouncers and pads, listed when [method launch_for] is first asked after a change.
 var _launchers: Array[GSPropBody] = []
@@ -96,7 +96,6 @@ func build(placements: Array) -> GSResult:
 			keep[i].reset_home(placement, home)
 			toys.append(keep[i])
 			keep[i] = null
-			_grid_frame = -1
 			_launchers_of = -1
 			continue
 		var toy := GSPropBody.new()
@@ -113,7 +112,6 @@ func build(placements: Array) -> GSResult:
 		toy.link_fn = _flip
 		var _s := toy.sound.connect(_on_toy_sound)
 		toys.append(toy)
-		_grid_frame = -1
 		_launchers_of = -1
 
 	for left in keep:
@@ -159,12 +157,8 @@ func remove_toy(toy: GSPropBody) -> void:
 	var at := toys.find(toy)
 	if at < 0:
 		return
-	_push.take_back()
 	toys.remove_at(at)
-	_grid_frame = -1
 	_launchers_of = -1
-	_rested.erase(toy)
-	_calm.erase(toy)
 	for i in range(at, toys.size()):
 		if is_instance_valid(toys[i]):
 			toys[i].index = i
@@ -212,11 +206,9 @@ func clear() -> void:
 	for toy in toys:
 		_free_toy(toy)
 	toys.clear()
-	_grid_frame = -1
 	_launchers_of = -1
-	_push.unsettle()
-	_rested.clear()
-	_calm.clear()
+	if _native != null:
+		_native.forget()
 	missing.clear()
 	if _footprints != null:
 		remove_child(_footprints)
@@ -272,107 +264,14 @@ func nav_bodies() -> Array:
 
 ## Whether [param toy] has lain still anywhere since it was added (a drop over a pit has not).
 func has_rested(toy: GSPropBody) -> bool:
-	return _push.has_rested(toy) if _push.holds_rests() else _rested.has(toy)
+	return _native != null and _native.rested(toy)
 
 
-## Whether [param t] is lost this tick, and the lost mode applied to it if so. A toy that has
-## been nearly still for 0.3 s counts as resting where it is.
-func _lost(t: GSPropBody, delta: float) -> bool:
-	var at := t.body.global_position
-	var rested: Variant = _rested.get(t)
-	var below := at.y < kill_y or not at.is_finite()
-	if fall_limit > 0.0:
-		var floor_y: float = (rested as Vector3).y if rested is Vector3 else t.rest.origin.y
-		below = below or at.y < floor_y - fall_limit
-	if not below:
-		var slow := t.body.linear_velocity.length_squared() < 0.04
-		var calm: float = (float(_calm.get(t, 0.0)) + delta) if slow else 0.0
-		_calm[t] = calm
-		if calm >= 0.3:
-			_rested[t] = at
-		return false
-	lost.emit(t)
-	if not is_instance_valid(t) or toys.find(t) < 0:
-		return true
-	if lost_mode == LostMode.REMOVE:
-		remove_toy(t)
-		return true
-	_calm.erase(t)
-	if lost_mode == LostMode.LAST_REST and rested is Vector3:
-		var spot := Transform3D(t.rest.basis, rested as Vector3)
-		t.body.linear_velocity = Vector3.ZERO
-		t.body.angular_velocity = Vector3.ZERO
-		PhysicsServer3D.body_set_state(t.body.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, spot)
-		t.body.global_transform = spot
-		t.body.sleeping = true
-	else:
-		t.reset()
-		_rested.erase(t)
-	return true
-
-## Whether [param t] sleeps where it was recorded at rest, so _lost and the awake cap would do
-## nothing for it this tick.
-func _settled(t: GSPropBody) -> bool:
-	_push.take_back()
-	if t._driven or float(_calm.get(t, 0.0)) < 0.3:
-		return false
-	var at := t.body.global_position
-	return at.y >= kill_y and _rested.get(t) == at
-
-
-## One tick on the server: the clock, the lost toys sent home, and the awake cap.
+## One tick on the server: the clock, the toys at rest put to sleep, the lost toys told of ([signal lost]) and sent
+## home, and the awake cap.
 func advance(delta: float) -> void:
-	_now += delta
-	_grid_frame = -1
-	if not authoritative or not rules.enabled:
-		return
-	var cap := rules.cap()
-	var awake := _tend(delta, cap)
-	if awake.size() <= cap:
-		return
-	# The longest untouched sleep first, and among those the slowest, so a ball in flight is
-	# the last to be stopped.
-	awake.sort_custom(func(a: GSPropBody, b: GSPropBody) -> bool:
-		if a.touched_at != b.touched_at:
-			return a.touched_at < b.touched_at
-		return a.body.linear_velocity.length_squared() < b.body.linear_velocity.length_squared())
-	for i in range(awake.size() - cap):
-		var t := awake[i]
-		t.body.linear_velocity = Vector3.ZERO
-		t.body.angular_velocity = Vector3.ZERO
-		t.body.sleeping = true
-
-
-## Every toy's rest and sleep this tick, and the lost ones sent home. The toys awake after it, or none when GameSpice
-## Sim counts no more than [param cap].
-func _tend(delta: float, cap: int) -> Array[GSPropBody]:
-	var awake: Array[GSPropBody] = []
-	if not _push.ready_for(self, GSPropBodyBox) or _push.tend(toys, delta, kill_y, fall_limit, sleep_after, cap, awake):
-		return awake
-	for node: Variant in _push.stirring(toys, kill_y):
-		if not is_instance_valid(node):
-			continue
-		var t: GSPropBody = node
-		if t.body == null:
-			continue
-		if t.body.sleeping and _settled(t):
-			_push.settle(t)
-			continue
-		if _lost(t, delta):
-			_push.stir(node)
-			continue
-		if t.awake():
-			if sleep_after > 0.0:
-				var slow := t.body.linear_velocity.length_squared() < 0.0025 and t.body.angular_velocity.length_squared() < 0.01
-				t.still_for = t.still_for + delta if slow else 0.0
-				if t.still_for >= sleep_after:
-					t.still_for = 0.0
-					t.body.linear_velocity = Vector3.ZERO
-					t.body.angular_velocity = Vector3.ZERO
-					t.body.sleeping = true
-					continue
-			awake.append(t)
-	return awake
+	if _native != null:
+		_native.advance(self, delta)
 
 
 ## Toys simulating now.
@@ -389,113 +288,24 @@ func awake_count() -> int:
 ## A person's capsule this tick: whatever loose toy it walks into is pushed, a roundabout's rim
 ## turned. Server side. Returns how many it moved.
 func push_from(feet: Vector3, velocity: Vector3, radius: float, height: float) -> int:
-	if not authoritative or not rules.enabled or not _kernel_ready():
-		return 0
-	var n := 0
-	for found in _push.push(feet, velocity, radius, height, rules.push_scale):
-		if _reached(found, feet, velocity, radius, height):
-			n += 1
-	return n
+	return _native.push_person(self, feet, velocity, radius, height) if _native != null else 0
+
 
 ## [method push_from] for everybody at once, in order: one call a tick for the whole roster. [param radii] and
 ## [param heights] shorter than the people repeat their last entry, so one entry is everybody's. Returns how many
-## pushes it gave. API 15.
+## pushes it gave. A box that overrides [method push_from] is asked for each person. API 15.
 func push_all(feet: PackedVector3Array, velocities: PackedVector3Array, radii: PackedFloat64Array, heights: PackedFloat64Array) -> int:
-	if not authoritative or not rules.enabled or radii.is_empty() or heights.is_empty():
-		return 0
-	var n := 0
-	if not _push.walks_itself(self, GSPropBodyBox) and _kernel_ready():
-		var found := _push.push_all(feet, velocities, radii, heights, rules.push_scale)
-		for k in range(0, found.size(), 2):
-			var who := found[k + 1]
-			if _reached(found[k], feet[who], velocities[who], radii[mini(who, radii.size() - 1)], heights[mini(who, heights.size() - 1)]):
-				n += 1
-		return n
-	for i in mini(feet.size(), velocities.size()):
-		n += push_from(feet[i], velocities[i], radii[mini(i, radii.size() - 1)], heights[mini(i, heights.size() - 1)])
-	return n
-
-
-## Whether GameSpice Sim is there to find the toys, looked at once this physics frame. Without it nobody pushes any.
-func _kernel_ready() -> bool:
-	if not _push.ready_for(self, GSPropBodyBox):
-		return false
-	var frame := Engine.get_physics_frames()
-	if frame != _grid_frame:
-		_push.refresh(toys)
-		_grid_frame = frame
-	return true
-
-
-## A toy the kernel [param found] for a person: pushed there, or (below 0) by its own script now. Whether it moved.
-func _reached(found: int, feet: Vector3, velocity: Vector3, radius: float, height: float) -> bool:
-	var i := found if found >= 0 else -1 - found
-	if i >= toys.size() or not is_instance_valid(toys[i]):
-		return found >= 0
-	var t := toys[i]
-	if found < 0 and not (t.pushable and t.body != null and _near(t, feet, 4.0) and t.push_from(feet, velocity, radius, height, rules.push_scale)):
-		return false
-	t.touched_at = _now
-	return true
-
-
-## [method push_from] without the prefilter, the reference the suite compares it with.
-func push_from_unfiltered(feet: Vector3, velocity: Vector3, radius: float, height: float) -> int:
-	if not authoritative or not rules.enabled:
-		return 0
-	var n := 0
-	for t in toys:
-		if not is_instance_valid(t):
-			continue
-		if t.body != null and _near(t, feet, 4.0) and t.push_from(feet, velocity, radius, height, rules.push_scale):
-			t.touched_at = _now
-			n += 1
-	return n
+	return _native.push_people(self, feet, velocities, radii, heights) if _native != null else 0
 
 
 ## [method stand_on] for everybody whose feet are on something, in one call a tick. How many toys took weight.
 func stand_all(feet: PackedVector3Array, mass: float) -> int:
-	if not authoritative or not rules.enabled or feet.is_empty() or not _kernel_ready():
-		return 0
-	var n := 0
-	var found := _push.bearing_all(feet)
-	for k in range(0, found.size(), 2):
-		var t: GSPropBody = toys[found[k]]
-		var at := feet[found[k + 1]]
-		if is_instance_valid(t) and t.body != null and _near(t, at, 3.0) and t.stand_on(at, mass, gravity):
-			t.touched_at = _now
-			n += 1
-	return n
+	return _native.stand_people(self, feet, mass) if _native != null else 0
 
 
 ## A person of [param mass] kg standing at [param feet] this tick. Server side.
 func stand_on(feet: Vector3, mass: float) -> int:
-	if not authoritative or not rules.enabled or not _kernel_ready():
-		return 0
-	var n := 0
-	for i in _push.bearing(feet):
-		var t: GSPropBody = toys[i]
-		if is_instance_valid(t) and t.body != null and _near(t, feet, 3.0) and t.stand_on(feet, mass, gravity):
-			t.touched_at = _now
-			n += 1
-	return n
-
-
-## [method stand_on] without the grid, the reference the suite compares it with.
-func stand_on_unfiltered(feet: Vector3, mass: float) -> int:
-	if not authoritative or not rules.enabled:
-		return 0
-	var n := 0
-	for t in toys:
-		if is_instance_valid(t) and t.body != null and _near(t, feet, 3.0) and t.stand_on(feet, mass, gravity):
-			t.touched_at = _now
-			n += 1
-	return n
-
-
-static func _near(t: GSPropBody, at: Vector3, reach: float) -> bool:
-	return t.global_position.distance_squared_to(at) < (reach + t._radius) * (reach + t._radius) \
-		or t.body.global_position.distance_squared_to(at) < (reach + t._radius) * (reach + t._radius)
+	return stand_all(PackedVector3Array([feet]), mass)
 
 
 ## The velocity a bouncer or pad under [param feet] throws a person at, and which toy:
