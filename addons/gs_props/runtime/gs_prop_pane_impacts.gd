@@ -1,15 +1,8 @@
 class_name GSPropPaneImpacts
 extends RefCounted
 
-## Panes struck at speed, as [method GSPropPanes.impact_hits] answers it, kept between ticks so a
-## tick with hundreds of props and panes costs almost nothing: pane boxes and normals are read once
-## per pane set, and only the movers that ended the last tick above the impact speed are swept (a
-## mover can be no faster into a pane than it is at all). The host notes its movers at the end of a
-## tick ([method begin], [method note_body], [method note_walker]), places its walkers at the next
-## one ([method place_walker]), then asks [method sweep] and reads [member hit_nodes] and [member hit_damage].
-##
-## The pane x mover sweep runs in GameSpice Sim's `GSSimPaneSweep`; without that library no pane is
-## struck by a mover (blasts and shots still break them).
+## Panes struck at speed ([method GSPropPanes.impact_hits]), swept by GameSpice Sim's `GSSimPaneSweep` over last tick's fast movers only (without it, movers strike no pane).
+## A tick: [method begin], [method note_body], [method note_walker]; next tick [method place_walker], [method sweep], then read [member hit_nodes] and [member hit_damage].
 ## Panes are map boxes and must not move; call [method invalidate] after changing a pane set in place.
 
 const NATIVE := &"GSSimPaneSweep"

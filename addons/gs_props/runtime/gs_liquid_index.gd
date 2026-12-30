@@ -1,13 +1,9 @@
 class_name GSLiquidIndex
 extends RefCounted
 
-## A host's liquid volumes (`{box: AABB, material: Variant}`, as [GSPropBuoyancy] takes them) bucketed on a flat XZ grid, so
-## a body asks only the liquids near it. A converted map can carry thousands of water boxes (pgc_balkans has 4390), and a
-## walk of every box for every prop each tick was most of the buoyancy and splash cost there. Built once per liquid list;
-## [method is_for] tells a host when its list was replaced. A few boxes are walked directly: a grid only pays for many.
-##
-## [method candidates] returns the box indices in ascending order, so a walk of them finds the same first liquid a walk of
-## the whole list would.
+## A host's liquid volumes (`{box: AABB, material: Variant}`, as [GSPropBuoyancy] takes them) on a flat XZ grid: a converted map has thousands, too many to walk per prop per tick.
+## Built once per liquid list ([method is_for] tells when it was replaced); a few boxes are walked directly, as a grid only pays for many.
+## [method candidates] returns box indices in ascending order, so walking them finds the same first liquid as walking the whole list.
 
 ## Up to this many boxes, [method candidates] is every box and no grid is built.
 const DIRECT_MAX := 8

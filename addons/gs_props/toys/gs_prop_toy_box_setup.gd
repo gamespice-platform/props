@@ -61,11 +61,8 @@ var sleep_after: float = 0.0
 ## Placements naming toys this catalogue does not have: left out, listed once.
 var missing: PackedStringArray = PackedStringArray()
 
-## A [method build] over a built map keeps each loose toy (same index, same definition) and moves
-## it home instead of freeing it and making a new one: a new body in the physics space costs a
-## round's first frame several milliseconds. Off by default, because a kept toy keeps whatever a
-## game hung under it; a game turning it on lets go of that on its own (a net identity, say)
-## before the build. API 13.
+## A [method build] over a built map keeps each loose toy (same index and definition) and moves it home: a new physics body costs a round's first frame several milliseconds.
+## Off by default, as a kept toy keeps whatever a game hung under it; a game turning it on lets go of that itself (a net identity, say) before the build. API 13.
 var reuse_toys: bool = false
 
 ## Callable(from: Vector3, to: Vector3) -> bool: whether a [method blast] at one point can see the other, by

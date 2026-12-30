@@ -165,10 +165,8 @@ static func torus(inner: float, outer: float) -> TorusMesh:
 	return m
 
 
-## A sphere painted in [param colours] by longitude, one segment each in turn: a beach ball.
-## [param patches] instead paints the second colour round twelve evenly spread points and the
-## first everywhere else: a football's patches. Vertex colours, one material. Shared: cached
-## per radius, colours and [param patches], so it is never to be edited.
+## A sphere painted in [param colours] by longitude, one segment each in turn (a beach ball); [param patches] paints the second colour round twelve evenly spread points instead (a football).
+## Vertex colours, one material. Shared: cached per radius, colours and [param patches], so it is never to be edited.
 static func painted_sphere(radius: float, colours: Array, patches: bool = false) -> ArrayMesh:
 	var key := "s|%.4f|%s|%s" % [radius, _colours_key(colours), patches]
 	var cached: ArrayMesh = _painted.get(key)

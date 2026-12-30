@@ -528,9 +528,7 @@ func carry(feet: Vector3, delta: float) -> Dictionary:
 	return {"offset": Vector3(moved.x - local.x, 0.0, moved.z - local.z), "yaw": turn}
 
 
-## Every frame (or tick) on an end that draws: the knock when the moving part stops short, and
-## the press when the use count moved. [param delta] is the time since the last call.
-##
+## Every frame (or tick) on an end that draws: the knock when the moving part stops short, and the press when the use count moved. [param delta] is the time since the last call.
 ## A box calls it only on the script path or when a toy's script overrides it: see [GSPropBodySenses].
 func sense(delta: float) -> void:
 	_hear_use()

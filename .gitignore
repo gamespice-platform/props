@@ -20,4 +20,6 @@ Thumbs.db
 
 # Renders are evidence for a review, not assets.
 /screenshots/
+# gs-sim: the native library the suite runs with (CI fetches the pinned release).
+# bootstrap-natives: gs-sim v0.2.78
 /addons/gs_sim

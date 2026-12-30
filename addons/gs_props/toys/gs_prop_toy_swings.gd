@@ -1,9 +1,7 @@
 class_name GSPropBodySwings
 extends Node
-## The hinged toys of a [GSPropBodyBox] (swings, bags, see-saws, wobbly platforms, roundabouts), swung by GameSpice
-## Sim's GSSimToySwings in one call a tick. A toy's own `_axes` is read when it is taken on, and its own `_turn` or
-## `_pose` poses it; one with a `_physics_process` of its own is left to it. The box adds this node after its toys, so
-## all move at the same point of the tick.
+## The hinged toys of a [GSPropBodyBox] (swings, bags, see-saws, wobbly platforms, roundabouts), swung by GameSpice Sim's GSSimToySwings in one call a tick.
+## A toy's own `_axes` is read when it is taken on and its own `_turn` or `_pose` poses it; one with its own `_physics_process` is left to it. The box adds this node after its toys, so all move at the same point of the tick.
 
 const NATIVE_CLASS := &"GSSimToySwings"
 ## A toy whose script has this swings itself.
