@@ -22,36 +22,10 @@ var _last: Dictionary = {}
 ## Hits for this tick. [param victims]: [code]{id, position, radius, height}[/code] (feet, metres). Returns
 ## [code]{victim, damage, toy, direction}[/code] for each person a fast toy touches. [param delta] advances the cooldown clock.
 func scan(box: GSPropBodyBox, victims: Array, delta: float) -> Array[Dictionary]:
-	_now += delta
-	var out: Array[Dictionary] = []
-	if box == null or victims.is_empty():
-		return out
-	for node: Variant in box.toys:
-		if not is_instance_valid(node):
-			continue
-		var toy: GSPropBody = node
-		if toy.body == null or not toy.body.is_inside_tree() or not kinds.has(toy.kind):
-			continue
-		var speed := toy.body.linear_velocity.length()
-		if speed < min_speed:
-			continue
-		var at := toy.body.global_position
-		var reach := toy.radius() + 0.1
-		for v: Variant in victims:
-			var victim: Dictionary = v
-			var feet: Vector3 = victim["position"]
-			var flat := Vector2(at.x - feet.x, at.z - feet.z).length()
-			if flat > reach + float(victim.get("radius", 0.35)):
-				continue
-			if at.y < feet.y - reach or at.y > feet.y + float(victim.get("height", 1.8)) + reach:
-				continue
-			var key := "%d:%s" % [toy.index, str(victim["id"])]
-			if _now - float(_last.get(key, -INF)) < cooldown:
-				continue
-			_last[key] = _now
-			out.append({"victim": victim["id"], "toy": toy, "direction": toy.body.linear_velocity.normalized(),
-					"damage": damage_for(speed, toy.body.mass)})
-	return out
+	if box == null:
+		_now += delta
+		return []
+	return GSSimToyBox.rolling(self, box, victims, delta)
 
 
 ## The damage of a toy of [param mass] kg going [param speed] m/s: nothing under [member min_speed].
