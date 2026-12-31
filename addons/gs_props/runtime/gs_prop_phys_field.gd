@@ -223,23 +223,6 @@ func _load_looks() -> void:
 		_fire = load(FIRE)
 
 
-func _explode(id: int, at: Vector3, by: int, along: Vector3, seed_value: int) -> void:
-	_put_out(id)
-	var row := _rows[id]
-	var how: Dictionary = Rows.phys_of(row).get("explode", {})  # perf-lint: allow untyped_array rows as JSON gives them
-	var radius := float(how.get("radius", 6.0))
-	if draw and _make_looks():
-		if draw_blast.is_valid():
-			draw_blast.call(at, radius)
-		else:
-			look.play_blast(at, radius, blast_sound)
-		if Rows.material_of(row) in ["metal", "other"]:
-			debris.burst(Transform3D(_bodies[id].global_basis.orthonormalized(), at), _bodies[id].extent, _tints[id], along, seed_value)
-		elif is_instance_valid(breaker):
-			breaker.call(&"burst", Rows.material_of(row), at, Vector3.UP, _bodies[id].extent.length())
-	exploded.emit(id, at, float(how.get("damage", 150.0)), radius, float(how.get("force", 12.0)), by)
-
-
 func _make_looks() -> bool:
 	if not is_inside_tree():
 		return false
@@ -265,13 +248,6 @@ func _burn(id: int) -> void:
 	var fire: Node3D = _fire.call(&"area", maxf(size.x, size.z) * 0.45, size.y * 1.4)
 	_fires[id] = fire
 	_bodies[id].add_child(fire)
-
-
-func _put_out(id: int) -> void:
-	var fire: Variant = _fires.get(id)
-	_fires.erase(id)
-	if is_instance_valid(fire):
-		(fire as Node).call(&"put_out")
 
 
 func _hide_looks() -> void:
