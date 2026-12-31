@@ -136,49 +136,13 @@ func grab(
 ## [param delta] must be the physics step, because the velocity written here is
 ## consumed by the solver on that step.
 func hold(
+	origin: Vector3,
+	direction: Vector3,
+	view: Basis,
+	delta: float
+) -> void:
 	if _native != null:
 		_native.hold(self, origin, direction, view, delta)
-
-
-) -> void:
-	if held == null:
-		return
-
-	if not held.is_alive():
-		# The prop was removed while it was in hand — an admin cleanup, an undo, a
-		# player disconnecting. Letting go here rather than checking at every call
-		# site is why `held` is allowed to point at something that may vanish.
-		release()
-		return
-
-	var body := held.body()
-
-	if body == null:
-		release()
-		return
-
-	var goal := origin + direction.normalized() * hold_distance
-	var offset := goal - body.global_position
-
-	# The spring. Velocity toward the goal, damped by what the body is already doing,
-	# so it arrives rather than oscillating around the target.
-	var wanted := offset * stiffness
-	var velocity := body.linear_velocity.lerp(
-		wanted, clampf(damping * delta, 0.0, 1.0)
-	)
-
-	# The cap, and it is not decoration: the spring's output is proportional to the
-	# distance to the goal, so a player who aims at the sky and then at their feet
-	# asks for an unbounded velocity — which tunnels the prop through the world and
-	# can produce a non-finite position that poisons its whole physics island.
-	body.linear_velocity = velocity.limit_length(max_speed)
-
-	# Orientation is assigned rather than sprung. A rotational spring needs an
-	# inertia tensor and a stable quaternion error term to be worth anything, and a
-	# held prop that fights back when turned is worse than one that simply turns.
-	if not rotating:
-		body.angular_velocity = Vector3.ZERO
-		body.global_basis = view * hold_rotation
 
 
 ## Turns the held prop, in the player's own frame.
