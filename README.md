@@ -2,6 +2,8 @@
 
 A sandbox for Godot games: players spawn props (crates, furniture, anything with a physics body), move them with a physics gun and a gravity gun, break them, ride on them and wire them together. Props come from a catalogue the operator can edit as JSON.
 
+Requires Godot 4.7+.
+
 The server owns every prop and clients only draw what it sends, because physics does not come out identical on two machines. Limits keep a sandbox server alive: per-player budget, spawn delay, frozen-prop limit, undo list, a server-wide limit, and clean-up when a player leaves.
 
 ## In game
@@ -14,7 +16,7 @@ Playlot's sandbox is built on this addon. The spawn menu is the game's own scree
 
 ## Install / Getting started
 
-1. Get [Godot 4.7](https://godotengine.org/download).
+1. Get [Godot 4.7+](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_props/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-props in *Project > Project Settings > Plugins*.
 
 ```bash
