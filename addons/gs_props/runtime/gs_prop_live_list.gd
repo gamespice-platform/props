@@ -5,6 +5,8 @@ extends RefCounted
 ## old one is not disturbed by a removal its own walk caused.
 
 var _list: Array[GSPropInstance] = []
+var _empty: Array[GSPropInstance] = []
+var _native: RefCounted = GSNativeHooks.make(&"GSSimPropsRuntime", "the live prop list cannot refresh")
 var _stale := true
 ## Live props per [member GSPropDef.id], counted in the same rebuild: [method GSPropSpawner.live_count_of].
 var _counts: Dictionary[StringName, int] = {}
@@ -39,14 +41,5 @@ func watch(body: Node) -> void:
 
 ## Cold: once after a change, never per frame on a still pile.
 func _rebuild_live(props: Dictionary[int, GSPropInstance]) -> void:
-	var out: Array[GSPropInstance] = []
-	_counts.clear()
-	for id: int in props:
-		var prop: GSPropInstance = props[id]
-		if prop.is_alive():
-			out.append(prop)
-			if prop.def != null:
-				_counts[prop.def.id] = _counts.get(prop.def.id, 0) + 1
-	out.make_read_only()
-	_list = out
-	_stale = false
+	if _native != null:
+		_native.rebuild(self, props)

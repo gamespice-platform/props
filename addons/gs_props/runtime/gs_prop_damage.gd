@@ -62,6 +62,7 @@ signal exploded(at: Vector3, radius: float, damage: float, force: float, by: Str
 
 ## Instance id -> remaining health.
 var _health: Dictionary = {}
+var _native_props: RefCounted = GSNativeHooks.make(&"GSSimPropsRuntime", "prop impacts and blasts need the native runtime")
 
 var _spawner: GSPropSpawner = null
 
@@ -187,77 +188,12 @@ func break_now(instance_id: int, by: StringName = &"") -> GSResult:
 ## those two is how fast the thing arrived rather than how many times it has been hit.
 ## Returns true when the impact broke it.
 func impact(instance_id: int, speed: float, by: StringName = &"") -> bool:
-	if not authoritative or _spawner == null:
-		return false
-
-	var prop := _spawner.get_prop(instance_id)
-	if prop == null or not prop.is_alive() or prop.def == null:
-		return false
-
-	if not _spawner.may_act_for(prop, by):
-		return false
-
-	var threshold := prop.def.break_impact_speed
-	if threshold <= 0.0 or speed < threshold:
-		return false
-
-	_break(prop, by)
-	return true
+	return _native_props != null and _native_props.impact(self, instance_id, speed, by)
 
 
 func _break(prop: GSPropInstance, by: StringName) -> void:
-	var at := prop.position()
-
-	# Said before the prop is removed, because where it stood and how fast it was
-	# going is the whole of what debris and an explosion need, and `queue_free` has
-	# already been called by the time a `removed` handler runs.
-	broken.emit(prop, at, by)
-
-	var def := prop.def
-	if def != null and def.explode_radius > 0.0:
-		exploded.emit(at, def.explode_radius, def.explode_damage, def.explode_force, by)
-		_shove_nearby(prop, at, def.explode_radius, def.explode_force)
-
-	_health.erase(prop.instance_id)
-	_spawner.remove(prop.instance_id, REASON_BROKEN)
-
-	GSLog.debug(
-		CHANNEL,
-		"prop broken",
-		{"prop": def.name_or_id() if def != null else "?", "by": String(by)},
-	)
-
-
-## Push every other prop in the blast away from it.
-##
-## [b]Props only, and that is not a shortcut.[/b] This addon knows what a prop is and
-## nothing else: a player, an NPC and a vehicle are all somebody else's, and pushing
-## one would need their id space, their authority rules and their prediction. The
-## game gets the blast on [signal exploded] and pushes whatever else it owns.
-func _shove_nearby(source: GSPropInstance, at: Vector3, radius: float, force: float) -> void:
-	if force <= 0.0:
-		return
-
-	for other in _spawner.all_props():
-		if other.instance_id == source.instance_id or not other.is_alive():
-			continue
-
-		var body := other.body()
-		if body == null or body.freeze:
-			continue
-
-		var offset := body.global_position - at
-		var distance := offset.length()
-		if distance > radius:
-			continue
-
-		# A body whose centre is exactly on the blast has no direction to go, and
-		# normalising a zero vector is a zero vector rather than an error — so it
-		# would silently take no impulse at all, which is the one case a barrel is
-		# most obviously supposed to move something.
-		var direction := offset / distance if distance > 0.001 else Vector3.UP
-		var falloff := 1.0 - (distance / radius)
-		body.apply_central_impulse(direction * force * falloff)
+	if _native_props != null:
+		_native_props.break_prop(self, prop, by)
 
 
 func describe() -> Dictionary:

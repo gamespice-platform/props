@@ -76,6 +76,7 @@ const REASON_ADMIN := &"admin"
 var _props: Dictionary[int, GSPropInstance] = {}
 
 var _live: RefCounted = preload("gs_prop_live_list.gd").new()
+var _native_props: RefCounted = GSNativeHooks.make(&"GSSimPropsRuntime", "the world cannot remove props")
 
 ## Player id -> Array[int] of every instance id they own, newest last.
 ##
@@ -497,42 +498,7 @@ func _refuse(player_id: StringName, prop_id: StringName, reason: String) -> void
 # --- Removing --------------------------------------------------------------
 
 func remove(instance_id: int, reason: StringName = REASON_PLAYER) -> bool:
-	if not authoritative:
-		return false
-
-	var found: Variant = _props.get(instance_id)
-
-	if not (found is GSPropInstance):
-		return false
-
-	var instance: GSPropInstance = found
-
-	_props.erase(instance_id)
-	_live.mark_stale()
-
-	if _by_player.has(instance.owner_id):
-		(_by_player[instance.owner_id] as Array).erase(instance_id)
-
-	if _undo.has(instance.owner_id):
-		(_undo[instance.owner_id] as Array).erase(instance_id)
-
-	# Announced BEFORE the node is freed, so a listener holding a reference — a
-	# physics gun with this prop in its hand, a netcode replicating it — can let go
-	# while it still exists. Freeing first leaves every one of them with a freed
-	# object and a null check they did not know they needed.
-	removed.emit(instance, reason)
-
-	# Marked dead immediately, and this is not the same as freeing the node.
-	# queue_free() is DEFERRED — is_instance_valid stays true for the rest of the
-	# frame — so a tool that checked only the node would keep working on a prop that
-	# has already been removed, for as long as the frame lasts. That is exactly the
-	# window in which an admin cleanup happens under somebody's physics gun.
-	instance.alive = false
-
-	if instance.node != null and is_instance_valid(instance.node):
-		instance.node.queue_free()
-
-	return true
+	return _native_props != null and _native_props.remove_prop(self, instance_id, reason)
 
 
 ## Undoes a player's most recent spawn. False when they have nothing to undo.
