@@ -21,6 +21,12 @@ extends "gs_prop_toy_parts.gd"
 ## with at all, so a ball rolls away from a person's shins instead of being a wall in the way.
 
 
+## GameSpice Sim's half: what a use, a shot, a throw, a ride and a replicated state do. A toy's script may still define
+## `_wake`, `_nudge(point, velocity)`, `_pivot_global`, `_bump_count`, `_set_on(on)`, `_flip_links`, `_spin_by(rim_speed)`,
+## `_world_spin` or `_measure_spin(turned, delta)`, and is asked that instead.
+static var _native: RefCounted = GSNativeHooks.make(&"GSSimPropToy", "toys are not used, shot, thrown off or posed")
+
+
 ## Builds it under this node, which is already in the tree and placed. [param p_layers] holds
 ## `loose_layer`, `loose_mask`, `solid_layer`, `solid_mask` (bits; the game's layout's).
 func build(p_def: Dictionary, p_placement: Dictionary, p_layers: Dictionary) -> void:
@@ -92,18 +98,6 @@ func _pose() -> void:
 	body.transform = Transform3D(turn, _pivot + turn * _hang)
 
 
-func _pivot_global() -> Vector3:
-	return to_global(_pivot)
-
-
-## A change of velocity [param dv] at [param point] (world space), turned into the spins this
-## kind allows, as a point mass at that radius would take it.
-func _nudge(point: Vector3, dv: Vector3) -> void:
-	var r := point - _pivot_global()
-	var w := r.cross(dv) / maxf(r.length_squared(), 0.04)
-	_spin += (global_basis.inverse() * w) * _axes()
-
-
 func usable() -> bool:
 	return str(def.get("use", "")) != ""
 
@@ -122,40 +116,7 @@ func prompt() -> String:
 ## The use key on it, by somebody at [param origin] looking along [param direction]. Server
 ## side. True when it did something.
 func use(origin: Vector3, direction: Vector3) -> bool:
-	if not authoritative or not usable():
-		return false
-	var flat := Vector3(direction.x, 0.0, direction.z)
-	flat = flat.normalized() if flat.length_squared() > 0.0001 else -global_basis.z
-	var speed := float(def.get("kick", 0.0))
-	match kind:
-		&"ball", &"pin", &"barrel", &"tyre":
-			var lift := speed * 0.35 if kind == &"ball" and float(def.get("mass", 1.0)) < 3.0 else 0.0
-			var at := Vector3(0, _size.y * 0.3, 0) if kind == &"pin" else Vector3.ZERO
-			_wake()
-			body.apply_impulse((flat * speed + Vector3(0, lift, 0)) * body.mass, at)
-		&"swing", &"bag":
-			var centre := body.global_position
-			_nudge(centre, flat * speed)
-		&"seesaw":
-			# Down at the end nearer the person, as a hand on it would.
-			var local_x := (body.global_transform.affine_inverse() * origin).x
-			var end := body.to_global(Vector3(signf(local_x if local_x != 0.0 else 1.0) * _size.x * 0.45, 0, 0))
-			_nudge(end, Vector3(0, -speed, 0))
-		&"spinner":
-			var from_hub := Vector3(origin.x - body.global_position.x, 0, origin.z - body.global_position.z)
-			var tangent := Vector3.UP.cross(from_hub.normalized()) if from_hub.length() > 0.01 else flat
-			var sense := signf(tangent.dot(flat)) if tangent.dot(flat) != 0.0 else 1.0
-			_spin_by(sense * speed)
-		&"switch":
-			_flip_links()
-		&"lamp", &"fountain":
-			_set_on(not on)
-		&"horn", &"bell":
-			pass
-		_:
-			return false
-	_bump_count()
-	return true
+	return _native != null and _native.use_toy(self, origin, direction)
 
 
 ## `func(index: int) -> bool`: flips the box's toy [param index] and says whether it is on now.
@@ -166,76 +127,21 @@ var _damp: float = 0.2
 var _mass: float = 1.0
 
 
-func _set_on(value: bool) -> void:
-	on = value
-	_show_on()
-
-
-## A switch flips every toy it is linked to (a lamp lit goes out, one out comes on), and shows
-## the first one's state itself: down for on. Unlinked, it just flips.
-func _flip_links() -> void:
-	var now := not on
-	if link_fn.is_valid():
-		for i in range(links.size()):
-			var lit: Variant = link_fn.call(links[i])
-			if i == 0 and lit is bool:
-				now = lit
-	_set_on(now)
-
-
 ## Flipped by a switch. Returns whether it is on now.
 func flip() -> bool:
-	on = not on
-	_bump_count()
-	_show_on()
-	return on
-
-
-func _bump_count() -> void:
-	count = (count + 1) % 256
-
-
-## Spins a roundabout so its rim moves at [param rim_speed] faster (or slower, negative).
-func _spin_by(rim_speed: float) -> void:
-	var r := _size.x * 0.5
-	# Its own y and the world's are the same axis: a roundabout is never placed tilted.
-	_spin.y = clampf(_spin.y + rim_speed / maxf(r, 0.1), -4.0, 4.0)
+	return _native != null and _native.flip(self)
 
 
 ## A shot or a blast: [param impulse] N·s along [param direction] at [param point]. Server side.
 func hit(point: Vector3, direction: Vector3, impulse: float) -> bool:
-	if not authoritative or impulse <= 0.0:
-		return false
-	# A bell is rung by a shot as by a hand: its count moves, which every client hears.
-	if kind == &"bell":
-		_bump_count()
-		return true
-	if body == null:
-		return false
-	if _driven:
-		_nudge(point, direction.normalized() * impulse / maxf(float(def.get("mass", 1.0)), 0.1))
-		return true
-	_wake()
-	body.apply_impulse(direction.normalized() * impulse, point - body.global_position)
-	return true
+	return _native != null and _native.hit(self, point, direction, impulse)
 
 
 ## A bouncer or a pad under somebody at [param feet] moving at [param velocity]: the velocity it
 ## throws them at, or [code]Vector3.INF[/code] when it does not. A pure function of where the
 ## toy stands, so a predicting client throws its own player on the same tick the server does.
 func launch_for(feet: Vector3, velocity: Vector3) -> Vector3:
-	if not (kind == &"bouncer" or kind == &"pad") or velocity.y > 0.5:
-		return Vector3.INF
-	var local := global_transform.affine_inverse() * feet
-	var launch: Vector3 = def.get("launch", Vector3.ZERO)
-	if kind == &"bouncer":
-		var r := _size.x * 0.5 * 0.85
-		if Vector2(local.x, local.z).length() > r or absf(local.y - _size.y) > 0.15:
-			return Vector3.INF
-		return Vector3(velocity.x, maxf(launch.y, -velocity.y * 0.5), velocity.z)
-	if absf(local.x) > _size.x * 0.5 or absf(local.z) > _size.z * 0.5 or absf(local.y - _size.y) > 0.15:
-		return Vector3.INF
-	return global_basis * launch + Vector3(velocity.x, 0, velocity.z) * 0.25
+	return _native.launch_for(self, feet, velocity) if _native != null else Vector3.INF
 
 
 ## Its footprint in its own frame: where a bot's walkable mesh should not go. Empty for a
@@ -265,21 +171,8 @@ func _footprint() -> AABB:
 
 ## Puts it back where the map has it, still, asleep. Server side; a round's start.
 func reset() -> void:
-	on = bool(placement.get("on", def.get("on", false)))
-	_show_on()
-	if body == null or not authoritative:
-		return
-	if _driven:
-		_angle = Vector3.ZERO
-		_spin = Vector3.ZERO
-		_torque = Vector3.ZERO
-		_pose()
-		return
-	body.linear_velocity = Vector3.ZERO
-	body.angular_velocity = Vector3.ZERO
-	PhysicsServer3D.body_set_state(body.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, rest)
-	body.global_transform = rest
-	body.sleeping = true
+	if _native != null:
+		_native.reset(self)
 
 
 ## Where the moving part sits in this node's frame when built, for [method reset_home].
@@ -340,11 +233,6 @@ func _sleep_at_start() -> void:
 	body.sleeping = true
 
 
-func _wake() -> void:
-	if body != null and body.sleeping:
-		body.sleeping = false
-
-
 ## Whether its moving part is simulating now. A driven kind (a swing, a see-saw) is never
 ## counted: it is an angle, not a body the solver carries.
 func awake() -> bool:
@@ -368,15 +256,8 @@ func state_transform() -> Transform3D:
 ## [param delta] is the time since the last state shown, for the spin a roundabout is measured
 ## turning at ([method surface_velocity]); left out, the wall clock's.
 func show_state(position_now: Vector3, rotation_now: Quaternion, on_now: bool, count_now: int, delta: float = -1.0) -> void:
-	if body != null and not authoritative:
-		var turned := Basis(rotation_now.normalized())
-		if _driven:
-			_measure_spin(turned, delta)
-		body.global_transform = Transform3D(turned, position_now)
-	if on_now != on:
-		on = on_now
-		_show_on()
-	count = count_now
+	if _native != null:
+		_native.show_state(self, position_now, rotation_now, on_now, count_now, delta)
 
 
 ## A client's own reading of how fast a driven part is turning (world space, rad/s), from the
@@ -387,45 +268,11 @@ var _shown_basis: Basis = Basis.IDENTITY
 var _shown_usec: int = -1
 
 
-func _measure_spin(turned: Basis, delta: float) -> void:
-	var now := Time.get_ticks_usec()
-	if _shown_usec < 0:
-		# The first pose: nothing to measure against yet.
-		_shown_usec = now
-		_shown_basis = turned
-		return
-	var dt := delta if delta >= 0.0 else float(now - _shown_usec) / 1000000.0
-	# The same pose twice in one frame (a state, then its interpolation) measures nothing.
-	if dt < 0.0005:
-		return
-	_shown_usec = now
-	var before := _shown_basis
-	_shown_basis = turned
-	if dt > 0.5:
-		_shown_spin = Vector3.ZERO
-		return
-	var change := (turned * before.inverse()).get_rotation_quaternion()
-	var angle := change.get_angle()
-	var w := Vector3.ZERO
-	if angle > 0.00001:
-		if angle > PI:
-			angle -= TAU
-		w = change.get_axis().normalized() * angle / dt
-	# Halfway to each new reading: a frame's jitter in the interpolation is not a lurch.
-	_shown_spin = _shown_spin.lerp(w, 0.5)
-
-
 ## How fast the moving part's surface moves at [param point] (world space): what a person
 ## standing on a roundabout is carried at. Zero for a toy that does not turn. On a client it is
 ## measured from the poses shown.
 func surface_velocity(point: Vector3) -> Vector3:
-	if body == null or not _driven:
-		return Vector3.ZERO
-	return _world_spin().cross(point - _pivot_global())
-
-
-func _world_spin() -> Vector3:
-	return global_basis * _spin if authoritative else _shown_spin
+	return _native.surface_velocity(self, point) if _native != null else Vector3.ZERO
 
 
 ## Where a person standing at [param feet] on this roundabout is carried in [param delta]
@@ -434,18 +281,7 @@ func _world_spin() -> Vector3:
 ## would walk a rider outwards a little every tick until they fell off. Only the roundabout: a
 ## see-saw's or a platform's tilt is followed by the motor's own ground snap.
 func carry(feet: Vector3, delta: float) -> Dictionary:
-	if kind != &"spinner" or body == null or delta <= 0.0:
-		return {}
-	var spin := _world_spin().y
-	if absf(spin) < 0.01:
-		return {}
-	var hub := body.global_position
-	var local := feet - hub
-	if Vector2(local.x, local.z).length() > _size.x * 0.5 + 0.1 or absf(local.y) > 0.3:
-		return {}
-	var turn := spin * delta
-	var moved := local.rotated(Vector3.UP, turn)
-	return {"offset": Vector3(moved.x - local.x, 0.0, moved.z - local.z), "yaw": turn}
+	return _native.carry(self, feet, delta) if _native != null else {}
 
 
 ## Every frame (or tick) on an end that draws: the knock when the moving part stops short, and the press when the use count moved. [param delta] is the time since the last call.
@@ -517,16 +353,8 @@ func take_changes() -> bool:
 
 
 func _show_on() -> void:
-	if _cap != null:
-		_cap.material_override = _mat(2 if on else 1, 0.3)
-	if _bulb != null:
-		_bulb.material_override = GSPropBodyLook.material(_colour(1), 0.3, 2.5 if on else 0.0)
-	if _light != null:
-		_light.visible = on
-	if _jets != null:
-		_jets.emitting = on
-	if _water != null:
-		_water.visible = true
+	if _native != null:
+		_native.show_on(self)
 
 
 func _play_flourish() -> void:

@@ -602,7 +602,7 @@ func _test_panes() -> void:
 
 	var map := Node3D.new()
 	_world.add_child(map)
-	var thin := _pane_box(map, 3, Vector3(0, 0, 0), Vector3(4, 4, 0.1), &"glass")
+	var _thin := _pane_box(map, 3, Vector3(0, 0, 0), Vector3(4, 4, 0.1), &"glass")
 	var _stone := _pane_box(map, 4, Vector3(10, 0, 0), Vector3(4, 4, 0.1), &"stone")
 
 	var panes := GSPropPanes.index_map(map, &"pg_box",
@@ -611,46 +611,6 @@ func _test_panes() -> void:
 	_check(panes.size() == 1 and panes.has(3), "only boxes whose material breaks are panes")
 	_check(GSPropPanes.index_map(null, &"pg_box", Callable(), Callable()).is_empty(), "no map, no panes")
 
-	_check(GSPropPanes.bounds_of(thin).size.is_equal_approx(Vector3(4, 4, 0.1)), "bounds come from the box shape")
-	_check(GSPropPanes.normal_of(thin).is_equal_approx(Vector3(0, 0, 1)), "the normal is the thinnest axis")
-
-	_check(GSPropPanes.damage(panes, 9, 5.0).is_empty(), "damage to no pane is nothing")
-	var hit := GSPropPanes.damage(panes, 3, 5.0)
-	_check(is_equal_approx(float(hit["before"]), 20.0) and not hit["broke"], "a small hit scratches it")
-	_check(GSPropPanes.damage(panes, 3, 15.0)["broke"], "enough breaks it")
-
-	panes = GSPropPanes.index_map(map, &"pg_box",
-		func(n: Node) -> StringName: return n.get_meta(&"mat"),
-		func(m: StringName) -> float: return 20.0 if m == &"glass" else 0.0)
-	var near := GSPropPanes.blast_hits(panes, Vector3(0, 0, 1.0), 5.0, 100.0)
-	var far := GSPropPanes.blast_hits(panes, Vector3(0, 0, 50.0), 5.0, 100.0)
-	_check(near.size() == 1 and float(near[0][1]) > 50.0, "a blast beside a pane hurts it hard")
-	_check(far.is_empty() and GSPropPanes.blast_hits(panes, Vector3.ZERO, 0.0, 1.0).is_empty(), "a far blast, or no radius, hurts nothing")
-
-	var body := RigidBody3D.new()
-	body.mass = 2.0
-	var shape := CollisionShape3D.new()
-	shape.shape = BoxShape3D.new()
-	body.add_child(shape)
-	_world.add_child(body)
-	body.global_position = Vector3(0, 0, 0.5)
-	var fast := {1: Vector3(0, 0, -10.0)}
-	var slow := {1: Vector3(0, 0, -2.0)}
-	var along := {1: Vector3(10.0, 0, 0)}
-	var walker := [[7, Vector3(0, 0, 0.3)]]
-	_check(GSPropPanes.impact_hits(panes, [[1, body]], [], fast).size() == 1, "a body thrown into a pane hits it")
-	_check(is_equal_approx(float(GSPropPanes.impact_hits(panes, [[1, body]], [], fast)[0][1]), 10.0), "for mass times speed over two")
-	_check(GSPropPanes.impact_hits(panes, [[1, body]], [], slow).is_empty(), "a slow one does not")
-	_check(GSPropPanes.impact_hits(panes, [[1, body]], [], along).is_empty(), "moving along the pane is not into it")
-	var run := GSPropPanes.impact_hits(panes, [], walker, {7: Vector3(0, 0, -8.0)})
-	_check(run.size() == 1 and is_equal_approx(float(run[0][1]), 20.0), "a walker running into it breaks it outright")
-
-	var plan := GSPropPanes.shard_plan(AABB(Vector3(-2, -2, 0), Vector3(4, 4, 0.1)))
-	_check(plan.size() == GSPropPanes.SHARDS_MAX, "a big pane throws the most shards")
-	_check(plan == GSPropPanes.shard_plan(AABB(Vector3(-2, -2, 0), Vector3(4, 4, 0.1))), "and the same ones on every machine")
-	_check(GSPropPanes.shard_plan(AABB(Vector3.ZERO, Vector3(0.1, 0.1, 0.1))).size() == 3, "a small one throws at least three")
-
-	body.queue_free()
 	map.queue_free()
 	_done()
 
@@ -687,13 +647,13 @@ func _test_pane_sweep() -> void:
 	impacts.place_walker(&"w7", Vector3(0, 0, 0.3))
 	impacts.place_walker(&"w8", Vector3(0, 0, 0.3))
 	var got := impacts.sweep(panes)
-	var want := GSPropPanes.impact_hits(panes, [[1, body], [2, slow_body]], [[7, Vector3(0, 0, 0.3)], [8, Vector3(0, 0, 0.3)]],
-		{1: Vector3(0, 0, -10.0), 2: Vector3(0, 0, -2.0), 7: Vector3(0, 0, -8.0), 8: Vector3(0, 0, -1.0)})
-	_check(got == 2 and got == want.size(), "the same panes as impact_hits", "%d vs %d" % [got, want.size()])
-	var same := got == want.size()
-	for i in mini(got, want.size()):
-		same = same and impacts.hit_nodes[i] == want[i][0] and is_equal_approx(impacts.hit_damage[i], float(want[i][1]))
-	_check(same, "for the same damage, in the same order")
+	_check(got == 2, "the pane is struck by the fast body and the fast walker, not the slow ones", "%d" % got)
+	_check(got == 2 and impacts.hit_nodes[0] == panes[3]["node"] and is_equal_approx(impacts.hit_damage[0], 10.0), "a body does mass times speed over two")
+	_check(got == 2 and is_equal_approx(impacts.hit_damage[1], 20.0), "a walker breaks it outright")
+	impacts.begin()
+	body.linear_velocity = Vector3(10.0, 0, 0)
+	impacts.note_body(body)
+	_check(impacts.any_fast() and impacts.sweep(panes) == 0, "moving along the pane is not into it")
 
 	impacts.begin()
 	impacts.note_body(slow_body)

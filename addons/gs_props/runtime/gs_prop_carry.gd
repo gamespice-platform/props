@@ -67,6 +67,9 @@ var toys: GSPropBodyBox = null
 
 var _spawner: GSPropSpawner = null
 
+## GameSpice Sim's half.
+static var _native: RefCounted = GSNativeHooks.make(&"GSSimPropRide", "nobody presses on, rides or shoves a prop")
+
 
 func _ready() -> void:
 	_spawner = _resolve_spawner()
@@ -84,15 +87,7 @@ func _resolve_spawner() -> GSPropSpawner:
 ##
 ## [param ground_id] is [code]GSFpsState.ground_id[/code] — 0 when airborne.
 func prop_under(ground_id: int) -> GSPropInstance:
-	if ground_id == 0 or _spawner == null:
-		return null
-
-	var prop := _spawner.prop_for_node(instance_from_id(ground_id) as Node)
-	if prop == null or not prop.is_alive() or prop.def == null:
-		return null
-	if not prop.def.rideable:
-		return null
-	return prop
+	return _native.prop_under(self, ground_id) if _native != null else null
 
 
 ## How fast the surface under a player is moving, at the point they are standing.
@@ -104,43 +99,15 @@ func prop_under(ground_id: int) -> GSPropInstance:
 ## only the linear part and a player on a spinning crate slowly slides toward the
 ## middle of it, with no error anywhere and nothing to see except that they drift.
 func velocity_at(ground_id: int, point: Vector3) -> Vector3:
-	var prop := prop_under(ground_id)
-	if prop == null:
-		return Vector3.ZERO
-
-	var body := prop.body()
-	if body == null or body.freeze:
-		return Vector3.ZERO
-
-	var lever := point - body.global_position
-	var velocity := body.linear_velocity + body.angular_velocity.cross(lever)
-
-	if velocity.length() > max_carry_speed:
-		return velocity.normalized() * max_carry_speed
-	return velocity
+	return _native.velocity_at(self, ground_id, point) if _native != null else Vector3.ZERO
 
 
 ## Press a standing player's weight into the prop under them.
 ##
 ## [param mass_kg] is the player's mass. Call once per tick per grounded player.
 func stand(ground_id: int, point: Vector3, mass_kg: float, delta: float) -> void:
-	if delta <= 0.0 or mass_kg <= 0.0:
-		return
-
-	var prop := prop_under(ground_id)
-	if prop == null:
-		return
-
-	var body := prop.body()
-	if body == null or body.freeze:
-		return
-
-	# At the contact point rather than centrally, which is what makes a crate tip when
-	# somebody stands on its edge instead of sinking flat. `apply_impulse` takes an
-	# offset from the centre of mass in global orientation.
-	var gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
-	var impulse := Vector3.DOWN * mass_kg * gravity * weight_scale * delta
-	body.apply_impulse(impulse, point - body.global_position)
+	if _native != null:
+		_native.stand(self, ground_id, point, mass_kg, delta)
 
 
 ## Everything a grounded player owes and is owed by the prop under them, in one call.
@@ -149,15 +116,7 @@ func stand(ground_id: int, point: Vector3, mass_kg: float, delta: float) -> void
 ## tick. [code]Vector3.ZERO[/code] when they are not on a prop, so a caller can add it
 ## unconditionally.
 func ride(ground_id: int, point: Vector3, mass_kg: float, delta: float) -> Vector3:
-	if delta <= 0.0:
-		return Vector3.ZERO
-	stand(ground_id, point, mass_kg, delta)
-	var lift := velocity_at(ground_id, point) * delta
-	if lift == Vector3.ZERO and toys != null and is_instance_valid(toys):
-		var carried := toys.carry_for(point, delta, ground_id)
-		if not carried.is_empty():
-			return carried["offset"]
-	return lift
+	return _native.ride(self, ground_id, point, mass_kg, delta) if _native != null else Vector3.ZERO
 
 
 ## Shove a prop, for a player walking into one rather than standing on one.
@@ -165,19 +124,7 @@ func ride(ground_id: int, point: Vector3, mass_kg: float, delta: float) -> Vecto
 ## Returns false when [param instance_id] is not a prop this may push, so a caller can
 ## use it as the test as well as the action.
 func push(instance_id: int, at: Vector3, impulse: Vector3) -> bool:
-	if _spawner == null:
-		return false
-
-	var prop := _spawner.get_prop(instance_id)
-	if prop == null or not prop.is_alive() or prop.def == null or not prop.def.rideable:
-		return false
-
-	var body := prop.body()
-	if body == null or body.freeze:
-		return false
-
-	body.apply_impulse(impulse, at - body.global_position)
-	return true
+	return _native != null and _native.push(self, instance_id, at, impulse)
 
 
 func describe() -> Dictionary:

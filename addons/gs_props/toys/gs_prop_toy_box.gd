@@ -24,6 +24,8 @@ extends "gs_prop_toy_box_setup.gd"
 ## GameSpice Sim's half: the clock, the rests, the losses, the pushes and the weights. A game's own native tick calls it
 ## directly, so [method advance], [method push_all] and the rest only forward to it.
 var _native: RefCounted = GSNativeHooks.make(&"GSSimToyBox", "toys are not pushed, stood on, rested or sent home")
+## The rules a person, a shot or a blast asks of the box, in GameSpice Sim too.
+static var _rules_native: RefCounted = GSNativeHooks.make(&"GSSimPropToys", "toys are not used, shot, blasted, thrown off or ridden")
 ## The box's clock in seconds, which [member GSPropBody.touched_at] is on.
 var _now: float:
 	get: return _native.clock() if _native != null else 0.0
@@ -317,21 +319,7 @@ func stand_on(feet: Vector3, mass: float) -> int:
 ## The velocity a bouncer or pad under [param feet] throws a person at, and which toy:
 ## `{velocity, index}`, or empty. A pure function of the placements, for both ends' movement.
 func launch_for(feet: Vector3, velocity: Vector3) -> Dictionary:
-	if not rules.enabled:
-		return {}
-	if _launchers_of != toys.size():
-		_launchers.assign(toys.filter(func(t: Variant) -> bool:
-			return is_instance_valid(t) and ((t as GSPropBody).kind == &"bouncer" or (t as GSPropBody).kind == &"pad")))
-		_launchers_of = toys.size()
-	for t in _launchers:
-		if not is_instance_valid(t):
-			continue
-		if t.global_position.distance_squared_to(feet) > 9.0:
-			continue
-		var out := t.launch_for(feet, velocity)
-		if out != Vector3.INF:
-			return {"velocity": out, "index": t.index}
-	return {}
+	return _rules_native.launch_for(self, feet, velocity) if _rules_native != null else {}
 
 
 ## A person standing at [param feet] on a turning roundabout this tick: how far it carries them
@@ -340,104 +328,46 @@ func launch_for(feet: Vector3, velocity: Vector3) -> Dictionary:
 ## ends, in the movement after the move, like [method launch_for]: a client carries its own
 ## player at the spin it measured from the server's poses.
 func carry_for(feet: Vector3, delta: float, ground_id: int = 0) -> Dictionary:
-	if not rules.enabled or toys.is_empty():
-		return {}
-	if ground_id != 0:
-		var t := toy_of(instance_from_id(ground_id))
-		if t == null or t.kind != &"spinner":
-			return {}
-		return _carried(t, feet, delta)
-	for t in toys:
-		if not is_instance_valid(t):
-			continue
-		if t.kind == &"spinner" and t.global_position.distance_squared_to(feet) < 9.0:
-			var out := _carried(t, feet, delta)
-			if not out.is_empty():
-				return out
-	return {}
-
-
-static func _carried(t: GSPropBody, feet: Vector3, delta: float) -> Dictionary:
-	var out := t.carry(feet, delta)
-	if not out.is_empty():
-		out["index"] = t.index
-	return out
+	return _rules_native.carry_for(self, feet, delta, ground_id) if _rules_native != null else {}
 
 
 ## A person was thrown by toy [param index]: its count goes up, which is what every client hears.
 ## Server side.
 func launched(index: int) -> void:
-	var t := toy(index)
-	if t != null and authoritative:
-		t._bump_count()
-		t.touched_at = _now
+	if _rules_native != null:
+		_rules_native.launched(self, index)
 
 
 ## The usable toy along a ray from [param origin], within [param reach], nothing solid between;
 ## -1 for none. Works on a client too (the frozen bodies are still there), for the prompt.
 func aimed(origin: Vector3, direction: Vector3, reach: float = 2.2) -> int:
-	if not rules.enabled or toys.is_empty() or not is_inside_tree():
-		return -1
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction.normalized() * reach, aim_mask)
-	query.collide_with_areas = false
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return -1
-	var t := toy_of(hit.get("collider"))
-	return t.index if t != null and t.usable() else -1
+	return _rules_native.aimed(self, origin, direction, reach) if _rules_native != null else -1
 
 
 ## The toy a collider belongs to, or null.
 static func toy_of(collider: Variant) -> GSPropBody:
-	if collider is Object and is_instance_valid(collider) and (collider as Object).has_meta(&"gs_prop_toy"):
-		var t: Variant = (collider as Object).get_meta(&"gs_prop_toy")
-		return t as GSPropBody if t is GSPropBody else null
-	return null
+	return _rules_native.toy_of(collider) if _rules_native != null else null
 
 
 ## Toy [param index] used by somebody at [param origin] looking along [param direction].
 ## Server side. True when it did something.
 func use(index: int, origin: Vector3, direction: Vector3) -> bool:
-	var t := toy(index)
-	if t == null or not authoritative or not rules.enabled:
-		return false
-	if not t.use(origin, direction):
-		return false
-	t.touched_at = _now
-	used.emit(index)
-	return true
+	return _rules_native != null and _rules_native.use_toy(self, index, origin, direction)
 
 
 ## A shot or a blast at [param point] hitting [param collider]: the toy it belongs to is pushed.
 ## Server side. The toy's index, or -1.
 func hit(collider: Object, point: Vector3, direction: Vector3, impulse: float) -> int:
-	var t := toy_of(collider)
-	if t == null or not authoritative or not rules.enabled or not t.hit(point, direction, impulse):
-		return -1
-	t.touched_at = _now
-	return t.index
-
-
-## How hard a shot pushes a toy, from its damage: the speed it would give a toy of up to
-## [constant SHOT_MASS_CAP] kg. A pistol's 25 sends a beach ball off at 5 m/s, a heavy rifle's
-## 60 at the 9 m/s cap; a barrel, at the mass cap, takes a quarter of that. A bullet's real
-## momentum would barely move a ball, and a damage-sized impulse sent one off at 40 m/s.
-const SHOT_SPEED_PER_DAMAGE := 0.2
-const SHOT_SPEED_MIN := 1.5
-const SHOT_SPEED_MAX := 9.0
-const SHOT_MASS_CAP := 3.0
+	return _rules_native.hit(self, collider, point, direction, impulse) if _rules_native != null else -1
 
 
 ## A shot that did [param damage] hitting [param collider] at [param point] along
-## [param direction]: [method hit] with the push its damage is worth. Server side. The toy's
+## [param direction]: [method hit] with the push its damage is worth: 0.2 m/s a point, 1.5 to 9, for a
+## toy of up to 3 kg, so a pistol's 25 sends a beach ball off at 5 m/s and a barrel hardly moves. Server side. The toy's
 ## index, or -1 when the collider is not a toy's (so a game's hit scan calls it first and falls
 ## through to its own damage). A shot bell rings.
 func shot(collider: Object, point: Vector3, direction: Vector3, damage: float) -> int:
-	var t := toy_of(collider)
-	if t == null or damage <= 0.0:
-		return -1
-	var speed := clampf(damage * SHOT_SPEED_PER_DAMAGE, SHOT_SPEED_MIN, SHOT_SPEED_MAX)
-	return hit(collider, point, direction, speed * _shot_mass(t))
+	return _rules_native.shot(self, collider, point, direction, damage) if _rules_native != null else -1
 
 
 ## A shot from [param origin] along [param direction], [param reach] metres: the first toy on it
@@ -446,63 +376,24 @@ func shot(collider: Object, point: Vector3, direction: Vector3, damage: float) -
 ## without the toys' layers) and which lets the shot go on to whoever is behind the ball, so a
 ## toy is never cover. Server side. The toy's index, or -1.
 func shot_along(origin: Vector3, direction: Vector3, reach: float, damage: float, wall_mask: int = 0) -> int:
-	if not authoritative or not rules.enabled or toys.is_empty() or not is_inside_tree() or reach <= 0.0:
-		return -1
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction.normalized() * reach, wall_mask | loose_layer | solid_layer)
-	query.collide_with_areas = false
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return -1
-	return shot(hit.get("collider"), hit.get("position"), direction, damage)
-
-
-## The mass a push is reckoned for: the toy's, up to the cap, and something for a fixed toy
-## (a bell weighs nothing in the catalogue, and a push of nothing is refused).
-static func _shot_mass(t: GSPropBody) -> float:
-	return clampf(float(t.def.get("mass", 1.0)), 0.25, SHOT_MASS_CAP)
+	return _rules_native.shot_along(self, origin, direction, reach, damage, wall_mask) if _rules_native != null else -1
 
 
 ## A blast at [param at]: every moving toy within [param radius] is pushed away from it, at up to
 ## [param speed] m/s at the centre and nothing at the edge, whatever it weighs, unless
 ## [member blast_sight] says something is in the way. Server side. How many it moved.
 func blast(at: Vector3, radius: float, speed: float) -> int:
-	if not authoritative or not rules.enabled or radius <= 0.0:
-		return 0
-	var n := 0
-	for t in toys:
-		if not is_instance_valid(t):
-			continue
-		if t.body == null:
-			continue
-		var from := t.body.global_position - at
-		var dist := from.length()
-		if dist > radius:
-			continue
-		var away := (from / dist) if dist > 0.01 else Vector3.UP
-		# Up a little as well, or a blast on the ground slides a ball along it.
-		away = (away + Vector3(0, 0.35, 0)).normalized()
-		# The whole speed whatever the toy weighs: a blast throws a barrel as it throws a ball,
-		# where a bullet (the mass cap in [method shot]) barely moves one.
-		var push := speed * (1.0 - dist / radius) * maxf(float(t.def.get("mass", 1.0)), 0.25)
-		if push <= 0.0 or (blast_sight.is_valid() and not blast_sight.call(at, t.body.global_position)):
-			continue
-		if t.hit(t.body.global_position, away, push):
-			t.touched_at = _now
-			n += 1
-	return n
+	return _rules_native.blast(self, at, radius, speed) if _rules_native != null else 0
 
 
 func _flip(index: int) -> Variant:
-	var t := toy(index)
-	return t.flip() if t != null else null
+	return _rules_native.flip(self, index) if _rules_native != null else null
 
 
 ## Every toy home, still and asleep: a round's start. Server side.
 func reset() -> void:
-	for t in toys:
-		if not is_instance_valid(t):
-			continue
-		t.reset()
+	if _rules_native != null:
+		_rules_native.reset(self)
 
 
 # --- Drawing ------------------------------------------------------------------------

@@ -121,64 +121,31 @@ func is_breakable(instance_id: int) -> bool:
 ## Returns the remaining health, 0.0 if this broke it, or a failure when the prop is
 ## not one this can hurt. Never null, per the family's rule about fallible calls.
 func hurt(instance_id: int, amount: float, by: StringName = &"") -> GSResult:
-	if not authoritative:
-		return GSResult.fail(
-			GSError.CODE_FORBIDDEN, "Only an authoritative prop-damage node may hurt a prop."
-		)
-
-	if amount <= 0.0:
-		return GSResult.fail(GSError.CODE_INVALID, "Damage must be positive.")
-
-	if _spawner == null:
-		return GSResult.fail(GSError.CODE_STATE, "No spawner.")
-
-	var prop := _spawner.get_prop(instance_id)
-	if prop == null or not prop.is_alive():
-		return GSResult.fail(GSError.CODE_INVALID, "No such prop.", str(instance_id))
-
-	if not _health.has(instance_id):
-		return GSResult.fail(
-			GSError.CODE_UNSUPPORTED, "That prop cannot be broken.", prop.def.name_or_id()
-		)
-
-	if not _spawner.may_act_for(prop, by):
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Its owner has protected it.", prop.def.name_or_id())
-
-	var remaining: float = maxf(float(_health[instance_id]) - amount, 0.0)
-	_health[instance_id] = remaining
-
-	if remaining > 0.0:
-		damaged.emit(prop, amount, remaining, by)
-		return GSResult.success(remaining)
-
-	_break(prop, by)
-	return GSResult.success(0.0)
+	var left: float = _native_props.hurt(self, instance_id, amount, by) if _native_props != null else -3.0
+	return GSResult.success(left) if left >= 0.0 else _refused(int(left), instance_id, "hurt")
 
 
 ## Break a prop outright, whatever its health. What a fast impact does.
 func break_now(instance_id: int, by: StringName = &"") -> GSResult:
-	if not authoritative:
-		return GSResult.fail(
-			GSError.CODE_FORBIDDEN, "Only an authoritative prop-damage node may break a prop."
-		)
+	var why: int = _native_props.break_now(self, instance_id, by) if _native_props != null else -3
+	return GSResult.success(0.0) if why == 0 else _refused(why, instance_id, "break")
 
-	if _spawner == null:
-		return GSResult.fail(GSError.CODE_STATE, "No spawner.")
 
-	var prop := _spawner.get_prop(instance_id)
-	if prop == null or not prop.is_alive():
-		return GSResult.fail(GSError.CODE_INVALID, "No such prop.", str(instance_id))
-
-	if not _health.has(instance_id):
-		return GSResult.fail(
-			GSError.CODE_UNSUPPORTED, "That prop cannot be broken.", prop.def.name_or_id()
-		)
-
-	if not _spawner.may_act_for(prop, by):
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Its owner has protected it.", prop.def.name_or_id())
-
-	_break(prop, by)
-	return GSResult.success(0.0)
+## What a refusal of the native's means, in words. Only a refused call comes here.
+func _refused(why: int, instance_id: int, verb: String) -> GSResult:
+	match why:
+		-1:
+			return GSResult.fail(GSError.CODE_FORBIDDEN, "Only an authoritative prop-damage node may %s a prop." % verb)
+		-2:
+			return GSResult.fail(GSError.CODE_INVALID, "Damage must be positive.")
+		-3:
+			return GSResult.fail(GSError.CODE_STATE, "No spawner.")
+		-4:
+			return GSResult.fail(GSError.CODE_INVALID, "No such prop.", str(instance_id))
+	var name_of := _spawner.get_prop(instance_id).def.name_or_id()
+	if why == -5:
+		return GSResult.fail(GSError.CODE_UNSUPPORTED, "That prop cannot be broken.", name_of)
+	return GSResult.fail(GSError.CODE_FORBIDDEN, "Its owner has protected it.", name_of)
 
 
 ## Report a collision against a prop at [param speed] m/s, breaking it if that is enough.

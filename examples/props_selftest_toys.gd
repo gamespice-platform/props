@@ -234,7 +234,7 @@ func _toys_play(toys: GSPropBodyBox) -> void:
 	for _i in range(90):
 		await get_tree().physics_frame
 		furthest = maxf(furthest, swing.body.global_position.distance_to(swing.rest.origin))
-		var from_bar := swing.body.global_position.distance_to(swing._pivot_global())
+		var from_bar := swing.body.global_position.distance_to(swing.to_global(swing._pivot))
 		stayed = stayed and absf(from_bar - swing._hang.length()) < 0.01
 	_check(furthest > 0.4 and stayed and swing.body.global_position.distance_to(swing.rest.origin) < furthest,
 		"a pushed swing swings out, back, and never off its bar", "out %.2f m" % furthest)
