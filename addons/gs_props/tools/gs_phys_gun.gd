@@ -57,6 +57,9 @@ var hold_rotation: Basis = Basis.IDENTITY
 ## Whether the player is currently rotating the prop instead of turning their view.
 var rotating: bool = false
 
+## GameSpice Sim's half: the spring.
+static var _native: RefCounted = GSNativeHooks.make(&"GSSimPropGuns", "a held prop does not follow the aim")
+
 ## A prop was picked up. [b]Emitted after [member GSPropInstance.held_by] is set.[/b]
 ##
 ## This class had no signals at all, which meant a game could not react to any of the
@@ -133,10 +136,10 @@ func grab(
 ## [param delta] must be the physics step, because the velocity written here is
 ## consumed by the solver on that step.
 func hold(
-	origin: Vector3,
-	direction: Vector3,
-	view: Basis,
-	delta: float
+	if _native != null:
+		_native.hold(self, origin, direction, view, delta)
+
+
 ) -> void:
 	if held == null:
 		return

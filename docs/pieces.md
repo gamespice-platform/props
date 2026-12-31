@@ -21,7 +21,7 @@ A concave (trimesh) shape of a few hundred triangles catches a character on ever
 - **A prop gets no pieces when its box is as good**: under `MIN_SIZE` (0.6 m), one hull, or hulls covering `BOX_FILL` (80%) of the box. The game then collides with its catalogue box, as before.
 - **Deterministic.** The same model gives the same numbers, rounded to millimetres, so a tool's `--check` can compare the committed file byte for byte.
 
-`contains(pieces, point, margin)` answers whether a point is inside a prop without a physics space (a shot's impact, a hit test), and `fill` and `planes` are what `measure` uses to decide a box is as good.
+Whether a point is inside a prop (a shot's impact, a hit test) is GameSpice Sim's to answer; `fill` and `planes` are what `measure` uses to decide a box is as good.
 
 ## What a game does
 

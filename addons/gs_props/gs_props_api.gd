@@ -23,7 +23,7 @@ extends RefCounted
 # 9: runtime/: GSPropPaneImpacts (pane impacts kept between ticks; native GSSimPaneSweep when loaded).
 # 10: GSPropSpawner.live_props (the live props as one shared read-only array, rebuilt on change).
 # 11: GSPropSpawner.live_count_of (live props of one def, counted once per change).
-# 12: GSLiquidIndex (liquid boxes on a grid); GSPropBuoyancy.apply_indexed, near_liquid_in.
+# 12: GSLiquidIndex and GSPropBuoyancy.apply_indexed, both gone since: GameSpice Sim floats bodies itself.
 # 13: GSPropBodyBox.reuse_toys (a rebuild moves the loose toys home instead of making new ones);
 #    GSPropBody.can_reset_home, reset_home.
 # 14: GSPropBodySenses (toy sounds heard in GameSpice Sim);

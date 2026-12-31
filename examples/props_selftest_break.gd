@@ -351,18 +351,12 @@ func _test_disguise() -> void:
 
 	var d := GSPropDisguise.of(&"cabinet", cabinet)
 	_check(d.is_disguised() and not GSPropDisguise.new().is_disguised(), "an empty id is your own body")
-	_check(d.tilt(2, true, rules) and is_equal_approx(d.pitch, 30.0), "a tilt turns by the rules' step")
-	for i in range(10):
-		var _t := d.tilt(1, true, rules)
-	_check(is_equal_approx(d.pitch, rules.max_tilt), "and stops at the rules' limit")
-	d.straighten()
-	_check(is_equal_approx(d.pitch, 0.0) and is_equal_approx(d.roll, 0.0), "and comes upright again")
-
-	d.set_locked(true, 120.0)
+	d.locked = true
+	d.yaw = 120.0
 	var turned := d.hit_basis(10.0)
 	_check(turned.is_equal_approx(Basis(Vector3.UP, deg_to_rad(120.0))),
 		"locked, it keeps the facing it was locked at whatever the player looks at")
-	d.set_locked(false, 0.0)
+	d.locked = false
 	_check(d.hit_basis(10.0).is_equal_approx(Basis(Vector3.UP, deg_to_rad(10.0))),
 		"unlocked, it turns with the player's view")
 
@@ -474,9 +468,6 @@ func _test_pieces() -> void:
 
 	var pieces := GSPropPieces.measure(table, Transform3D.IDENTITY)
 	_check(pieces.size() >= 2, "a table is cut into pieces", "%d" % pieces.size())
-	_check(GSPropPieces.contains(pieces, Vector3(0.0, 0.72, 0.0)) and GSPropPieces.contains(pieces, Vector3(0.9, 0.3, 0.4), 0.02),
-		"its top and its legs are solid")
-	_check(not GSPropPieces.contains(pieces, Vector3(0.0, 0.3, 0.0)), "and the space under it is not")
 	_check(absf(GSPropPieces.top_at(pieces, 0.3, 0.2) - 0.75) < 0.03 and GSPropPieces.top_at(pieces, 3.0, 0.0) == -INF,
 		"a thing set down on it rests on its top, and nothing is under a point off it",
 		"%.3f" % GSPropPieces.top_at(pieces, 0.3, 0.2))
@@ -543,57 +534,12 @@ func _test_toy_catalogue() -> void:
 ## three hundred metres).
 
 
-class _Liquid:
-	var density := 1000.0
-	var dampening := 2.0
-
-
 func _test_buoyancy() -> void:
-	_section("buoyancy and drag in a liquid")
-
-	var water := _Liquid.new()
-	var surface := func(material: Variant) -> Variant: return water if material == &"water" else null
-	var liquids := [{"box": AABB(Vector3(-5, -5, -5), Vector3(10, 5, 10)), "material": &"water"}]
+	_section("the volume a prop displaces")
 
 	_check(is_equal_approx(GSPropBuoyancy.volume_of(Vector3(1, 2, 3), 2.0, "box"), 48.0), "a box's volume is its extent scaled cubed")
 	_check(is_equal_approx(GSPropBuoyancy.volume_of(Vector3(2, 2, 2), 1.0, "sphere"), 8.0 * PI / 6.0), "a sphere is pi/6 of its box")
 	_check(is_equal_approx(GSPropBuoyancy.volume_of(Vector3(2, 2, 2), 1.0, "cylinder"), 8.0 * PI / 4.0), "a cylinder is pi/4 of its box")
-
-	var box := liquids[0]["box"] as AABB
-	_check(is_equal_approx(GSPropBuoyancy.submerged_fraction(Vector3(0, 0, 0), 0.5, box), 0.5), "a body at the surface is half under")
-	_check(GSPropBuoyancy.submerged_fraction(Vector3(0, 2, 0), 0.5, box) == 0.0, "above the surface is not under")
-	_check(GSPropBuoyancy.submerged_fraction(Vector3(9, -1, 0), 0.5, box) == 0.0, "beside the liquid is not under")
-
-	var floater := RigidBody3D.new()
-	floater.mass = 1.0
-	floater.gravity_scale = 0.0
-	floater.add_child(_unit_shape())
-	_world.add_child(floater)
-	floater.global_position = Vector3(0, -1.0, 0)
-	_check(GSPropBuoyancy.apply(floater, 1.0, 0.25, 100.0, liquids, surface, 1.0 / 60.0, 9.8), "a light body in water is acted on")
-	await get_tree().physics_frame
-	_check(floater.linear_velocity.y > 0.0, "a body lighter than water rises")
-	_check(floater.linear_velocity.y <= GSPropBuoyancy.RISE_SPEED + 0.001, "and never faster than the rise speed", str(floater.linear_velocity.y))
-
-	var sinker := RigidBody3D.new()
-	sinker.mass = 1.0
-	sinker.gravity_scale = 0.0
-	sinker.add_child(_unit_shape())
-	_world.add_child(sinker)
-	sinker.global_position = Vector3(0, -1.0, 0)
-	var _acted := GSPropBuoyancy.apply(sinker, 0.1, 0.25, 5000.0, liquids, surface, 1.0 / 60.0, 9.8)
-	await get_tree().physics_frame
-	_check(sinker.linear_velocity.y < 0.0, "a body denser than water sinks, whatever its catalogue mass")
-
-	var dry := RigidBody3D.new()
-	_world.add_child(dry)
-	dry.global_position = Vector3(0, 3.0, 0)
-	_check(not GSPropBuoyancy.apply(dry, 0.1, 0.25, 100.0, liquids, surface, 1.0 / 60.0, 9.8), "a body out of the liquid is left alone")
-	_check(not GSPropBuoyancy.apply(floater, 0.1, 0.25, 100.0, [{"box": box, "material": &"oil"}], surface, 1.0 / 60.0, 9.8), "a liquid the lookup does not know acts on nothing")
-
-	floater.queue_free()
-	sinker.queue_free()
-	dry.queue_free()
 	_done()
 
 

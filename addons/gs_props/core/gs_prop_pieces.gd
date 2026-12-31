@@ -214,15 +214,6 @@ static func bounds(pieces: Array) -> AABB:
 	return box
 
 
-## Whether [param point] (prop frame) is inside any piece, or within [param margin] of one.
-## Each hull's planes are built from its points, so this needs no physics space.
-static func contains(pieces: Array, point: Vector3, margin: float = 0.0) -> bool:
-	for piece: PackedVector3Array in pieces:
-		if _inside_hull(piece, point, margin):
-			return true
-	return false
-
-
 ## The highest point of any piece on the vertical line through ([param x], [param z]) in the
 ## prop's frame, or -INF when the line misses every piece. Where a thing set down on the prop
 ## at that spot comes to rest: a pillow on a bed's mattress, not on its headboard's height.
@@ -281,16 +272,6 @@ static func planes(points: PackedVector3Array) -> Array[Plane]:
 				if not seen:
 					out.append(plane)
 	return out
-
-
-static func _inside_hull(points: PackedVector3Array, point: Vector3, margin: float) -> bool:
-	var box := bounds([points]).grow(margin)
-	if not box.has_point(point):
-		return false
-	for plane in planes(points):
-		if plane.distance_to(point) > margin:
-			return false
-	return true
 
 
 static func _append(node: Node, parent: Transform3D, groups: Dictionary) -> void:

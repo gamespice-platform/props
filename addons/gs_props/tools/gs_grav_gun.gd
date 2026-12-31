@@ -41,6 +41,9 @@ var punt_at_range_scale: float = 0.6
 ## The prop being carried, or null.
 var carried: GSPropInstance = null
 
+## GameSpice Sim's half: the spring.
+static var _native: RefCounted = GSNativeHooks.make(&"GSSimPropGuns", "a carried prop does not follow the aim")
+
 
 ## Pulls in whatever the tool is pointing at.
 func pull(
@@ -84,29 +87,8 @@ func pull(
 
 ## Keeps the carried prop in front of the player. Once per physics tick.
 func carry(origin: Vector3, direction: Vector3, delta: float) -> void:
-	if carried == null:
-		return
-
-	if not carried.is_alive():
-		drop()
-		return
-
-	var body := carried.body()
-
-	if body == null:
-		drop()
-		return
-
-	var goal := origin + direction.normalized() * carry_distance
-	var offset := goal - body.global_position
-
-	body.linear_velocity = (offset * stiffness).limit_length(max_speed)
-
-	# Damped rather than zeroed, so a carried prop keeps a little of its spin. Zeroed
-	# looks like it is welded to the air; unmanaged, it whirls.
-	body.angular_velocity = body.angular_velocity.lerp(
-		Vector3.ZERO, clampf(6.0 * delta, 0.0, 1.0)
-	)
+	if _native != null:
+		_native.carry(self, origin, direction, delta)
 
 
 ## Punts what is carried, or what is in range if nothing is.

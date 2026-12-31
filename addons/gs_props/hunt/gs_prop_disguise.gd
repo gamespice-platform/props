@@ -38,6 +38,9 @@ var roll: float = 0.0
 ## rotation": a prop that turns to face wherever its player looks is a prop that moves.
 var locked: bool = false
 
+## GameSpice Sim's half: how it stands and turns.
+static var _native: RefCounted = GSNativeHooks.make(&"GSSimPropDisguise", "disguises stand upright and unturned")
+
 
 static func of(p_prop_id: StringName, p_size: Vector3) -> GSPropDisguise:
 	var d := GSPropDisguise.new()
@@ -76,11 +79,7 @@ static func may_take(p_size: Vector3, rules: GSPropDisguiseRules) -> GSResult:
 
 ## The collision capsule for [param p_size]: `Vector2(radius, height)`.
 static func hull(p_size: Vector3, rules: GSPropDisguiseRules) -> Vector2:
-	var radius := clampf(minf(p_size.x, p_size.z) * 0.5, rules.hull_min_radius, rules.hull_max_radius)
-	var height := clampf(p_size.y, rules.hull_min_height, rules.hull_max_height)
-	# A capsule cannot be shorter than it is wide; a flat prop gets a squat capsule, not an error.
-	height = maxf(height, radius * 2.0)
-	return Vector2(radius, height)
+	return _native.hull(p_size, rules) if _native != null else Vector2(rules.hull_min_radius, rules.hull_min_height)
 
 
 ## How much health a prop of [param p_size] has.
@@ -106,26 +105,19 @@ static func within_reach(eye: Vector3, target: Vector3, rules: GSPropDisguiseRul
 ## The prop's turn: yaw about up, then pitch and roll about its own axes. [param view_yaw] is
 ## the player's own look, used while the disguise is not [member locked].
 func hit_basis(view_yaw: float = 0.0) -> Basis:
-	var facing := yaw if locked else view_yaw
-	return Basis.from_euler(Vector3(deg_to_rad(pitch), deg_to_rad(facing), deg_to_rad(roll)), EULER_ORDER_YXZ)
+	return _native.hit_basis(self, view_yaw) if _native != null else Basis.IDENTITY
 
 
 ## The lean alone (pitch and roll, no facing): what decides how tall and wide the prop stands.
 ## The facing turns about the vertical and changes neither.
 func lean_basis() -> Basis:
-	return Basis.from_euler(Vector3(deg_to_rad(pitch), 0.0, deg_to_rad(roll)), EULER_ORDER_YXZ)
+	return _native.lean_basis(self) if _native != null else Basis.IDENTITY
 
 
 ## The prop's box once leant, as the world sees it: x and z across, y up. A bottle on its side
 ## is long and low, on its nose as tall as upright.
 func standing_size() -> Vector3:
-	var b := lean_basis()
-	var h := size * 0.5
-	return Vector3(
-		absf(b.x.x) * h.x + absf(b.y.x) * h.y + absf(b.z.x) * h.z,
-		absf(b.x.y) * h.x + absf(b.y.y) * h.y + absf(b.z.y) * h.z,
-		absf(b.x.z) * h.x + absf(b.y.z) * h.y + absf(b.z.z) * h.z
-	) * 2.0
+	return _native.standing_size(self) if _native != null else size
 
 
 ## The collision capsule for the prop as it stands, leant: [method hull] of [method
@@ -149,42 +141,13 @@ func middle_height() -> float:
 ## for a player whose feet are at [param feet]: turned, and lifted so its lowest corner is on
 ## the floor.
 func model_transform(feet: Vector3, view_yaw: float = 0.0) -> Transform3D:
-	var turn := hit_basis(view_yaw)
-	return Transform3D(turn, feet + Vector3(0.0, middle_height(), 0.0) - turn * Vector3(0.0, size.y * 0.5, 0.0))
+	return _native.model_transform(self, feet, view_yaw) if _native != null else Transform3D(Basis.IDENTITY, feet)
 
 
 ## The prop's box (half extents [code]size / 2[/code]) relative to the feet: turned, its
 ## middle at [method middle_height]. What a game's hitbox is.
 func box_transform(view_yaw: float = 0.0) -> Transform3D:
-	return Transform3D(hit_basis(view_yaw), Vector3(0.0, middle_height(), 0.0))
-
-
-## Tilts by [param steps] of the rules' step, forward ([param forward]) or sideways, within
-## the rules' limit. Returns whether anything changed.
-func tilt(steps: int, forward: bool, rules: GSPropDisguiseRules) -> bool:
-	var before := Vector2(pitch, roll)
-	var by := rules.tilt_step * float(steps)
-
-	if forward:
-		pitch = clampf(pitch + by, -rules.max_tilt, rules.max_tilt)
-	else:
-		roll = clampf(roll + by, -rules.max_tilt, rules.max_tilt)
-
-	return not before.is_equal_approx(Vector2(pitch, roll))
-
-
-## Puts the prop upright again.
-func straighten() -> void:
-	pitch = 0.0
-	roll = 0.0
-
-
-## Locks the facing at [param view_yaw], or frees it.
-func set_locked(on: bool, view_yaw: float) -> void:
-	locked = on
-
-	if on:
-		yaw = view_yaw
+	return _native.box_transform(self, view_yaw) if _native != null else Transform3D.IDENTITY
 
 
 ## What crosses a wire: short keys, because a disguise goes to everybody on every change.

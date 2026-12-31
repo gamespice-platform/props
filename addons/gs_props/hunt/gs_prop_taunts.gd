@@ -52,6 +52,9 @@ var order: Array[StringName] = []
 ## key -> `{"anchor": Vector3, "since": float, "last": float, "length": float}`.
 var _state: Dictionary = {}
 
+## GameSpice Sim's half: the clocks.
+static var _native: RefCounted = GSNativeHooks.make(&"GSSimPropTaunts", "nobody is made to taunt for standing still")
+
 
 ## Adds a taunt. [param sound] is whatever the game plays it from: a path, an audio id.
 func add(id: StringName, title: String, seconds: float, sound: String = "") -> void:
@@ -92,35 +95,24 @@ func entry(id: StringName) -> Dictionary:
 
 ## Where [param key] is, at [param now]. Call it every tick for every hidden player.
 func observe(key: StringName, position: Vector3, now: float) -> void:
-	var s: Dictionary = _state.get(key, {})
-
-	if s.is_empty():
-		_state[key] = {"anchor": position, "since": now, "last": -INF, "length": 0.0}
-		return
-
-	if (s["anchor"] as Vector3).distance_to(position) > auto_radius:
-		s["anchor"] = position
-		s["since"] = now
+	if _native != null:
+		_native.observe(self, key, position, now)
 
 
 ## Seconds [param key] has stood still.
 func still_for(key: StringName, now: float) -> float:
-	var s: Dictionary = _state.get(key, {})
-	return maxf(now - float(s.get("since", now)), 0.0)
+	return _native.still_for(self, key, now) if _native != null else 0.0
 
 
 ## How full the meter is, 0 to 1: 1 is a taunt forced this tick. Always 0 with
 ## [member auto_after] at 0.
 func meter(key: StringName, now: float) -> float:
-	if auto_after <= 0.0:
-		return 0.0
-
-	return clampf(still_for(key, now) / auto_after, 0.0, 1.0)
+	return _native.meter(self, key, now) if _native != null else 0.0
 
 
 ## Whether a taunt is to be forced on [param key] now. Not while one is still playing.
 func due(key: StringName, now: float) -> bool:
-	return auto_after > 0.0 and meter(key, now) >= 1.0 and _quiet(key, now)
+	return _native.due(self, key, now) if _native != null else false
 
 
 ## Whether [param key] may taunt now, and why not.
@@ -137,12 +129,7 @@ func may_taunt(key: StringName, now: float) -> GSResult:
 
 ## Seconds until [param key] may taunt again; 0 is now.
 func ready_in(key: StringName, now: float) -> float:
-	var s: Dictionary = _state.get(key, {})
-
-	if s.is_empty():
-		return 0.0
-
-	return maxf(float(s["last"]) + float(s["length"]) + cooldown - now, 0.0)
+	return _native.ready_in(self, key, now) if _native != null else 0.0
 
 
 ## Records a taunt. [param id] empty picks one from [param seed_value]. Returns

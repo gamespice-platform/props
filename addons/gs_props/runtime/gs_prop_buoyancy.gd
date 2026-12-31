@@ -1,12 +1,7 @@
 class_name GSPropBuoyancy
 extends RefCounted
 
-## Buoyancy and drag on a loose rigid body in a liquid. The host passes the liquid volumes
-## (`{box: AABB, material: Variant}`) and a `surface(material)` lookup returning an object with
-## `density` (kg/m3) and `dampening` (drag per second), or null for none.
-
-## The fastest a body rises through a liquid under its own buoyancy, m/s.
-const RISE_SPEED := 2.0
+## How much liquid a prop displaces. What floats and what sinks is GameSpice Sim's, once per tick for every body in a liquid.
 
 
 ## Volume of a box-extent prop: a sphere is pi/6 of its box, a cylinder pi/4. [param shape] is
@@ -19,78 +14,3 @@ static func volume_of(extent: Vector3, size_scale: float, shape: String) -> floa
 		"cylinder":
 			return box * PI / 4.0
 	return box
-
-
-## How far [param body] is under the surface of [param liquid_box], 0 to 1, or 0 when it is outside the box.
-static func submerged_fraction(at: Vector3, half_height: float, liquid_box: AABB) -> float:
-	var submerged := clampf((liquid_box.end.y - (at.y - half_height)) / maxf(half_height * 2.0, 0.01), 0.0, 1.0)
-	if at.x < liquid_box.position.x or at.x > liquid_box.end.x or at.z < liquid_box.position.z or at.z > liquid_box.end.z:
-		return 0.0
-	return submerged
-
-
-## Whether [param at] is within 2 m of any liquid box: the cheap test before measuring a prop.
-static func near_liquid(at: Vector3, liquids: Array) -> bool:
-	for liquid: Dictionary in liquids:
-		if (liquid["box"] as AABB).grow(2.0).has_point(at):
-			return true
-	return false
-
-
-## Floats or sinks [param body] in the first liquid it is in. [param density] is the body's
-## (kg/m3), [param volume] and [param half_height] its size. Returns true when a liquid acted.
-static func apply(body: RigidBody3D, volume: float, half_height: float, density: float, liquids: Array, surface: Callable, step: float, gravity: float) -> bool:
-	var at := body.global_position
-	for liquid: Dictionary in liquids:
-		var box: AABB = liquid["box"]
-		if not box.grow(2.0).has_point(at):
-			continue
-		var s: Variant = surface.call(liquid["material"])
-		if s != null and _act(body, at, box, s, volume, half_height, density, step, gravity):
-			return true
-	return false
-
-
-## Whether [param at] is within 2 m of any liquid in [param index] ([method near_liquid] through the index).
-static func near_liquid_in(at: Vector3, index: GSLiquidIndex) -> bool:
-	return index.first_near(at, 2.0) >= 0
-
-
-## [method apply] over a [GSLiquidIndex] (built with a margin of at least 2 m): asks only the liquids near the body, in the
-## same order, so it acts exactly as [method apply] over the index's list would.
-static func apply_indexed(body: RigidBody3D, volume: float, half_height: float, density: float, index: GSLiquidIndex, surface: Callable, step: float, gravity: float) -> bool:
-	var at := body.global_position
-	for i: int in index.candidates(at):
-		var box := index.boxes[i]
-		if not box.grow(2.0).has_point(at):
-			continue
-		var s: Variant = surface.call(index.materials[i])  # perf-lint: allow dynamic_call the host's surface lookup, as apply() makes; only for a box the body is in
-		if s != null and _act(body, at, box, s, volume, half_height, density, step, gravity):
-			return true
-	return false
-
-
-## One liquid's push on [param body] at [param at]; false (and nothing done) when the body is not under its surface.
-static func _act(body: RigidBody3D, at: Vector3, box: AABB, s: Variant, volume: float, half_height: float, density: float, step: float, gravity: float) -> bool:
-	var submerged := submerged_fraction(at, half_height, box)
-	if submerged <= 0.0:
-		return false
-	# Up by the liquid's weight displaced; the engine already pulls down by the body's.
-	var lift: float = s.density * volume * submerged * gravity
-	# A dense body is heavier than its mass says: pull the difference down too.
-	var extra := maxf(density * volume - body.mass, 0.0) * gravity * submerged
-	var drag := clampf(s.dampening * submerged * step, 0.0, 1.0)
-	# Buoyancy is a spring stiff by liquid density over body density; critical damping settles the bob.
-	var ratio := clampf(s.density / maxf(density, 1.0), 0.0, 60.0)
-	var critical := 2.0 * sqrt(gravity * ratio / maxf(half_height * 2.0, 0.1))
-	# Not scaled by depth: a floater rides almost out of the liquid and would bounce for ever.
-	var settle := clampf(critical * step, 0.0, 1.0)
-	# One impulse from the velocity read once: separate impulses let damping read it before the lift landed.
-	var vy := body.linear_velocity.y
-	var rise := (lift - extra) * step / maxf(body.mass, 0.001)
-	var vy_after := minf(vy * (1.0 - drag) * (1.0 - settle) + rise, maxf(vy, RISE_SPEED))
-	body.apply_central_impulse(Vector3.UP * (vy_after - vy) * body.mass)
-	var flat := Vector3(body.linear_velocity.x, 0.0, body.linear_velocity.z)
-	body.apply_central_impulse(-flat * body.mass * drag)
-	body.angular_velocity *= 1.0 - drag
-	return true
