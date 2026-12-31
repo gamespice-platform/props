@@ -1,5 +1,5 @@
 class_name GSPropPhysField
-extends Node3D
+extends GSSimPropFieldNode
 
 ## The physics props of a map: solid to people and shots, pushed, thrown by blasts, and barrels that blow up. One node a map,
 ## its space the map's. GameSpice Sim (GSSimPropField) does the work of a tick; without it [method available] is false and
@@ -131,74 +131,6 @@ func _take_tint(child: Node, body: Body) -> void:
 		_tints[id] = Rows.tint_of(child as Node3D, _seen)
 
 
-# native-twin: GSSimPropField.step
-## One tick of a server. A row per person in the way (players, bots, zombies): feet, velocity, radius and height; one radius or
-## height is everybody's.
-func step(delta: float, feet: PackedVector3Array, velocities: PackedVector3Array, radii: PackedFloat64Array,
-		heights: PackedFloat64Array) -> void:
-	if _native == null or not authoritative:
-		return
-	var waiting: int = _native.call(&"step", delta, feet, velocities, radii, heights, wind)  # perf-lint: allow dynamic_call one call per tick; the class is optional, so named
-	if waiting > 0:
-		_tell()
-
-
-# native-twin: GSSimPropField.pack
-## Hands [member send] what every client needs: what happened (reliable) and the props that moved. Call it at the game's
-## send rate.
-func publish() -> void:
-	if _native == null or not authoritative or not send.is_valid():
-		return
-	var news: PackedByteArray = _native.call(&"pack_events")  # perf-lint: allow dynamic_call one call per send; the class is optional, so named
-	if not news.is_empty():
-		send.call(news, true)  # perf-lint: allow dynamic_call the game's transport, once per send
-	var moves: PackedByteArray = _native.call(&"pack", send_bytes)  # perf-lint: allow dynamic_call one call per send; the class is optional, so named
-	if not moves.is_empty():
-		send.call(moves, false)  # perf-lint: allow dynamic_call the game's transport, once per send
-
-
-## For somebody who joins: send it reliably once their map is up.
-func snapshot() -> PackedByteArray:
-	return _native.call(&"snapshot") if _native != null else PackedByteArray()
-
-
-# native-twin: GSSimPropField.receive
-## A client takes whatever [method publish] or [method snapshot] made. False for a packet that is bad or late.
-func receive(bytes: PackedByteArray) -> bool:
-	if _native == null:
-		return false
-	var waiting: int = _native.call(&"receive", bytes)  # perf-lint: allow dynamic_call one call per packet; the class is optional, so named
-	if waiting > 0:
-		_tell()
-	return waiting >= 0
-
-
-## An explosion of the game's own (a grenade, a rocket) pushes, damages and sets off the props it can see. One that a game
-## makes out of [signal exploded] is ignored: those props are dealt with.
-func blast(at: Vector3, radius: float, damage: float, force: float = 12.0, by: int = 0) -> void:
-	if _native != null and not _telling:
-		_native.call(&"blast", at, radius, damage, force, by)
-
-
-## Sets an explosive prop burning for [param seconds]; 0 is the rules' time.
-func ignite(id: int, by: int = 0, seconds: float = 0.0) -> void:
-	if _native != null:
-		_native.call(&"ignite", id, by, seconds)
-
-
-# native-twin: GSSimPropField.hurt
-func hurt(id: int, damage: float, by: int = 0) -> void:
-	if _native != null:
-		_native.call(&"hurt", id, damage, by)  # perf-lint: allow dynamic_call one per hit; the class is optional, so named
-
-
-# native-twin: GSSimPropField.push
-func push(id: int, impulse: Vector3, offset: Vector3 = Vector3.ZERO) -> void:
-	if _native != null:
-		_native.call(&"push", id, impulse, offset)  # perf-lint: allow dynamic_call one per hit; the class is optional, so named
-
-
-# hot-script: hook a game's setup reads it, never a tick
 ## The bodies by id.
 func bodies() -> Array[Body]:
 	return _bodies
@@ -289,38 +221,6 @@ func _load_looks() -> void:
 		blast_sound = load(BANG)
 	if _fire == null and ResourceLoader.exists(FIRE):
 		_fire = load(FIRE)
-
-
-## Runs only for what happened, never for a tick with nothing in it.
-func _tell() -> void:
-	if _telling:
-		return
-	_telling = true
-	var events: Array[Dictionary] = _native.call(&"events")
-	for e: Dictionary in events:
-		var id: int = e["id"]
-		if id < 0 or id >= _bodies.size():
-			continue
-		var at: Vector3 = e["at"]
-		var by: int = e["by"]
-		match e["what"]:
-			&"exploded":
-				_explode(id, at, by, e["along"], e["seed"])
-			&"broke":
-				_put_out(id)
-				if draw and is_instance_valid(breaker):
-					breaker.call(&"burst", Rows.material_of(_rows[id]), at, e["along"], _bodies[id].extent.length() * 0.6)
-				broke.emit(id, at, by)
-			&"ignited":
-				_burn(id)
-				ignited.emit(id, at, by)
-			&"out":
-				_put_out(id)
-				fire_out.emit(id)
-			&"lost":
-				_put_out(id)
-				lost.emit(id)
-	_telling = false
 
 
 func _explode(id: int, at: Vector3, by: int, along: Vector3, seed_value: int) -> void:
