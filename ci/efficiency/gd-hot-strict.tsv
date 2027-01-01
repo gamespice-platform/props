@@ -10,16 +10,10 @@ addons/gs_props/core/gs_prop_model.gd::_relative::unported_gdscript	7
 addons/gs_props/core/gs_prop_model.gd::_thin::unported_gdscript	19
 addons/gs_props/core/gs_prop_model.gd::points::unported_gdscript	18
 addons/gs_props/toys/gs_prop_toy.gd::_sleep_at_start::unported_gdscript	15
-addons/gs_props/toys/gs_prop_toy_box.gd::_carried::unported_gdscript	4
-addons/gs_props/toys/gs_prop_toy_box.gd::carry_for::unported_gdscript	15
 addons/gs_props/toys/gs_prop_toy_box.gd::count::unported_gdscript	1
 addons/gs_props/toys/gs_prop_toy_box.gd::toy::unported_gdscript	3
-addons/gs_props/toys/gs_prop_toy_box.gd::toy_of::unported_gdscript	4
 addons/gs_props/toys/gs_prop_toy_look.gd::box::unported_gdscript	3
 addons/gs_props/toys/gs_prop_toy_look.gd::material::unported_gdscript	13
-addons/gs_props/toys/gs_prop_toy_parts.gd::_colour::unported_gdscript	2
-addons/gs_props/toys/gs_prop_toy_parts.gd::_mat::unported_gdscript	1
 addons/gs_props/toys/gs_prop_toy_parts.gd::note_change::unported_gdscript	3
 addons/gs_props/toys/gs_prop_toy_parts.gd::radius::unported_gdscript	1
 addons/gs_props/toys/gs_prop_toy_rules.gd::cap::unported_gdscript	3
-addons/gs_props/toys/gs_prop_toy_senses.gd::_take_changes::unported_gdscript	8
