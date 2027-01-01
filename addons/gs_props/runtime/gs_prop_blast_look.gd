@@ -156,6 +156,7 @@ func _scorch(one: Node3D, at: Vector3, power: float) -> bool:
 	return false
 
 
+# hot-script: rules runs on an event: drawing, once per explosion. Per-tick work here: WRITE IT IN RUST.
 func _puff_emitter(label: String, amount: int, life: float, material: Material, ramp: Gradient) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = label
@@ -188,6 +189,7 @@ func _throw_puffs(p: CPUParticles3D, spread: float, slow: float, fast: float, gr
 	p.angle_max = 0.0 if p.name == &"Sparks" else 360.0
 
 
+# hot-script: rules runs on an event: drawing, once per explosion. Per-tick work here: WRITE IT IN RUST.
 func _grow_puffs(p: CPUParticles3D, small: float, large: float, from: float) -> void:
 	p.scale_amount_min = small
 	p.scale_amount_max = large
@@ -198,6 +200,7 @@ func _grow_puffs(p: CPUParticles3D, small: float, large: float, from: float) -> 
 	p.scale_amount_curve = curve
 
 
+# hot-script: rules runs on an event: drawing, once per explosion. Per-tick work here: WRITE IT IN RUST.
 func _puff_ramp(at: Array[float], colours: Array[Color]) -> Gradient:
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array(at)
@@ -205,6 +208,7 @@ func _puff_ramp(at: Array[float], colours: Array[Color]) -> Gradient:
 	return ramp
 
 
+# hot-script: rules runs on an event: drawing, once per explosion. Per-tick work here: WRITE IT IN RUST.
 func _blast_materials() -> void:
 	if _puff != null:
 		return
@@ -219,6 +223,7 @@ func _blast_materials() -> void:
 	_burnt.albedo_color = Color(0.02, 0.018, 0.015, 0.9)
 
 
+# hot-script: rules runs on an event: drawing, once per explosion. Per-tick work here: WRITE IT IN RUST.
 func _blast_material(texture: Texture2D, blend: BaseMaterial3D.BlendMode) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

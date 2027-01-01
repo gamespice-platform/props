@@ -80,6 +80,7 @@ func build(p_def: Dictionary, p_placement: Dictionary, p_layers: Dictionary) -> 
 
 
 ## Which of the angles this kind turns through. Read when it is built.
+# hot-script: hook a game may override it: read once when a toy is registered. Per-tick work here: WRITE IT IN RUST.
 func _axes() -> Vector3:
 	match kind:
 		&"swing": return Vector3(1, 0, 0)

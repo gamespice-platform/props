@@ -199,6 +199,7 @@ func _layers() -> Dictionary:
 
 ## Out of the tree now (its name is free for the next toy), freed at the end of the frame. A Variant
 ## parameter: a toy the game freed itself is a freed object, which a typed parameter refuses.
+# hot-script: rules runs on an event: one toy taken away. Per-tick work here: WRITE IT IN RUST.
 func _free_toy(toy_ref: Variant) -> void:
 	if toy_ref == null or not is_instance_valid(toy_ref):
 		return
