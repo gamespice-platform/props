@@ -49,7 +49,7 @@ func native_count() -> int:
 	return n
 
 
-# hot-script: runs once per hinged toy, when it is built
+# hot-script: rules runs once per hinged toy, when it is built. Per-tick work here: WRITE IT IN RUST.
 func _hand_over(toy: GSPropBody) -> void:
 	if toy._row >= 0:
 		return
