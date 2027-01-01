@@ -132,6 +132,7 @@ func break_now(instance_id: int, by: StringName = &"") -> GSResult:
 
 
 ## What a refusal of the native's means, in words. Only a refused call comes here.
+# hot-script: hook the native prop step does this itself; the script is for an override or a single event. Per-tick work here: WRITE IT IN RUST.
 func _refused(why: int, instance_id: int, verb: String) -> GSResult:
 	match why:
 		-1:

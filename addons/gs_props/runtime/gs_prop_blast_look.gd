@@ -22,6 +22,7 @@ var _burnt: StandardMaterial3D = null
 
 
 ## Draws one of [param radius] metres (its damage radius) at [param at].
+# hot-script: rules runs per explosion. Per-tick work here: WRITE IT IN RUST.
 func play_blast(at: Vector3, radius: float, sound: AudioStream) -> void:
 	var one := _free_blast()
 	var power := clampf(radius / 6.0, 0.35, 4.0)

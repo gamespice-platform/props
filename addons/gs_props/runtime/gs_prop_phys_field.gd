@@ -132,6 +132,7 @@ func _take_tint(child: Node, body: Body) -> void:
 
 
 ## The bodies by id.
+# hot-script: hook the native prop step does this itself; the script is for an override or a single event. Per-tick work here: WRITE IT IN RUST.
 func bodies() -> Array[Body]:
 	return _bodies
 
@@ -239,6 +240,7 @@ func _make_looks() -> bool:
 	return true
 
 
+# hot-script: hook the native prop step does this itself; the script is for an override or a single event. Per-tick work here: WRITE IT IN RUST.
 func _burn(id: int) -> void:
 	if not draw or _fires.has(id):
 		return

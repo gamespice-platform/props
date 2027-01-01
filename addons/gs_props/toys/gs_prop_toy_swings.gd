@@ -35,6 +35,7 @@ func _start_ticking() -> void:
 
 
 ## Lets [param toy] go; it stands still until it is taken on again.
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 func drop(toy: GSPropBody) -> void:
 	_toys.erase(toy)
 	_hand_back(toy)
@@ -68,7 +69,7 @@ func _hand_over(toy: GSPropBody) -> void:
 	toy._torque = torque
 
 
-# hot-script: runs once per hinged toy, when it is freed
+# hot-script: rules runs once per hinged toy, when it is freed. Per-tick work here: WRITE IT IN RUST.
 func _hand_back(toy: GSPropBody) -> void:
 	if toy._row < 0:
 		return

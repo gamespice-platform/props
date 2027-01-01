@@ -55,6 +55,7 @@ func place_walker(id: StringName, at: Vector3) -> void:
 
 
 ## Rereads the pane set at the next sweep.
+# hot-script: rules runs when the pane set changes. Per-tick work here: WRITE IT IN RUST.
 func invalidate() -> void:
 	if _native != null:
 		_native.invalidate()

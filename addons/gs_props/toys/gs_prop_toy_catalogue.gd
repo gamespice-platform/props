@@ -216,6 +216,7 @@ static func _stock_fixed() -> Dictionary:
 ## Adds or replaces definitions from `{id: {fields}}`; a field left out of a replacement keeps
 ## the stock's value, so a game retunes a toy with one line. Fails on the first bad one and
 ## leaves the rest of the set as it was.
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 func merge(data: Dictionary) -> GSResult:
 	var made := {}
 	for raw_id: Variant in data:
@@ -243,6 +244,7 @@ func merge_json(text: String) -> GSResult:
 	return merge(parsed as Dictionary)
 
 
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 static func _normal(base: Dictionary, given: Dictionary) -> Dictionary:
 	var out := base.duplicate(true)
 	for key: String in DEFAULTS:
@@ -273,6 +275,7 @@ static func _normal(base: Dictionary, given: Dictionary) -> Dictionary:
 	return out
 
 
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 static func _v3(value: Variant, fallback: Vector3) -> Vector3:
 	if value is Vector3:
 		return value
@@ -281,6 +284,7 @@ static func _v3(value: Variant, fallback: Vector3) -> Vector3:
 	return fallback
 
 
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 func get_def(id: StringName) -> Dictionary:
 	return defs.get(id, {})
 

@@ -439,6 +439,7 @@ func _swung(which: int) -> Vector3:
 	return _swings.call(&"read", _row, which)  # perf-lint: allow dynamic_call GameSpice Sim is optional, so its class is not typed
 
 
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 func _swing(which: int, value: Vector3) -> void:
 	_swings.call(&"write", _row, which, value)  # perf-lint: allow dynamic_call GameSpice Sim is optional, so its class is not typed
 

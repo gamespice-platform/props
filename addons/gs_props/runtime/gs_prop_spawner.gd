@@ -145,6 +145,7 @@ func now() -> float:
 ## [param entitlements] is whatever the host uses to answer "may this player have
 ## this" — a [Callable] taking the entitlement id, or an empty one for no check. This
 ## addon does not know what an entitlement is; it knows a prop can require one.
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 func spawn(
 	prop_id: StringName,
 	player_id: StringName,
@@ -195,6 +196,7 @@ func spawn(
 ## A separate entry point, not a change to [method spawn]'s signature: many games call it with a [Vector3], and a 2D
 ## caller holds a [Vector2] and radians, not a [Basis] to be thrown away. Catalogue, entitlement, budget, interval, undo,
 ## ownership and removal are shared; only the node type, its placing and the body that gets the mass differ.
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 func spawn_2d(
 	prop_id: StringName,
 	player_id: StringName,
@@ -232,6 +234,7 @@ func spawn_2d(
 ## Returns `[def, node]`, or an empty array when the spawn was refused — the refusal has
 ## already been reported to [signal refused] by then, because the caller has no more
 ## information about why than this does.
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 func _prepare(
 	prop_id: StringName, player_id: StringName, entitlements: Callable
 ) -> Array:

@@ -161,6 +161,7 @@ func add_toy(id: StringName, at: Vector3, yaw: float = 0.0, p_def: Dictionary = 
 
 
 ## Takes [param toy] out of the box and frees it. The indexes of the toys after it move down.
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 func remove_toy(toy: GSPropBody) -> void:
 	var at := toys.find(toy)
 	if at < 0:
@@ -387,11 +388,13 @@ func blast(at: Vector3, radius: float, speed: float) -> int:
 	return _rules_native.blast(self, at, radius, speed) if _rules_native != null else 0
 
 
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 func _flip(index: int) -> Variant:
 	return _rules_native.flip(self, index) if _rules_native != null else null
 
 
 ## Every toy home, still and asleep: a round's start. Server side.
+# hot-script: rules runs when its definition is built or on an event. Per-tick work here: WRITE IT IN RUST.
 func reset() -> void:
 	if _rules_native != null:
 		_rules_native.reset(self)
