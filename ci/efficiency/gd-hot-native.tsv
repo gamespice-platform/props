@@ -104,7 +104,6 @@ addons/gs_props/runtime/gs_prop_spawner.gd::set_protected::hot_gdscript	6
 addons/gs_props/runtime/gs_prop_spawner.gd::undo::hot_gdscript	5
 addons/gs_props/runtime/gs_prop_spawner.gd::world_cost::hot_gdscript	4
 addons/gs_props/runtime/gs_prop_spawner.gd::world_count::hot_gdscript	1
-addons/gs_props/toys/gs_prop_toy.gd::_axes::hot_gdscript	6
 addons/gs_props/toys/gs_prop_toy.gd::_footprint::hot_gdscript	10
 addons/gs_props/toys/gs_prop_toy.gd::_hear_use::hot_gdscript	7
 addons/gs_props/toys/gs_prop_toy.gd::_play_flourish::hot_gdscript	14
