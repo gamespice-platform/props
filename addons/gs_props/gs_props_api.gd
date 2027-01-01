@@ -37,5 +37,7 @@ extends RefCounted
 #    stand_on, the box's unfiltered walks and its _lost hook are gone; GSPropBridge lost step, report and strain.
 # 20: needs GameSpice Sim API 409: GSToolView, GSPropPhysField and GSPropBodyBox have no _process; a GameSpice Sim child node
 #    runs them.
-const LEVEL := 20
-const OLDEST := 19
+# 21: Gone with the move into GameSpice Sim (needs 1129): the class GSLiquidIndex; GSPropPieces.contains,
+#     GSPropDisguise.tilt, straighten and set_locked, and the script steps of GSPropBuoyancy and GSPropPanes.
+const LEVEL := 21
+const OLDEST := 21
