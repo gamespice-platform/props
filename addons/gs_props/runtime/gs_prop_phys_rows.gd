@@ -137,6 +137,7 @@ static func _fallback(row: Dictionary, node: Node3D, turn: Basis) -> Dictionary:
 
 
 ## The box of everything drawn under [param node], in its own space.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func drawn_box(node: Node3D) -> AABB:
 	var out := AABB()
 	var first := true
@@ -152,6 +153,7 @@ static func drawn_box(node: Node3D) -> AABB:
 	return out
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func meshes_of(node: Node3D) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:

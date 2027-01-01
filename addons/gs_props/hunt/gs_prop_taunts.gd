@@ -165,6 +165,7 @@ func forget(key: StringName) -> void:
 
 
 ## Starts everybody's clock again: a new round.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func reset() -> void:
 	_state.clear()
 

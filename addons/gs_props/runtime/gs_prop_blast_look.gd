@@ -67,6 +67,7 @@ func warm_items() -> Array[Resource]:
 	return out
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _free_blast() -> Node3D:
 	for one in _sets:
 		if not one.visible:
@@ -80,6 +81,7 @@ func _free_blast() -> Node3D:
 	return made
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _make() -> Node3D:
 	_blast_materials()
 	var one := Node3D.new()
@@ -131,6 +133,7 @@ func _make() -> Node3D:
 	return one
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _scorch(one: Node3D, at: Vector3, power: float) -> bool:
 	var mark := one.get_node(^"Scorch") as MeshInstance3D
 	mark.visible = false
@@ -237,6 +240,7 @@ func _blast_material(texture: Texture2D, blend: BaseMaterial3D.BlendMode) -> Sta
 
 
 ## A soft, lumpy puff, made here so the addon ships no picture.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _puff_picture() -> ImageTexture:
 	var noise := FastNoiseLite.new()
 	noise.seed = 7

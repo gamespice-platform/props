@@ -434,6 +434,7 @@ var _driven: bool = false
 var gravity: float = 20.0
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _swung(which: int) -> Vector3:
 	return _swings.call(&"read", _row, which)  # perf-lint: allow dynamic_call GameSpice Sim is optional, so its class is not typed
 
