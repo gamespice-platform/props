@@ -20,6 +20,7 @@ func of(props: Dictionary[int, GSPropInstance]) -> Array[GSPropInstance]:
 
 
 ## How many live props of [param props] have the def [param def_id]: a lookup, not a walk; rebuilt with the list.
+# hot-script: rules asked when a prop is spawned. Per-tick work here: WRITE IT IN RUST.
 func count_of(props: Dictionary[int, GSPropInstance], def_id: StringName) -> int:
 	if _stale:
 		_rebuild_live(props)

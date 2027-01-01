@@ -111,6 +111,7 @@ static func _outlines(boxes: Array, hulls: Array) -> Array[PackedVector3Array]: 
 	return out
 
 
+# hot-script: rules runs while rows load. Per-tick work here: WRITE IT IN RUST.
 static func _fallback(row: Dictionary, node: Node3D, turn: Basis) -> Dictionary:  # perf-lint: allow untyped_array rows as JSON gives them, read once at load
 	if node != null:
 		var box := drawn_box(node)

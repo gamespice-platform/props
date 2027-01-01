@@ -120,6 +120,7 @@ func _make_fixed() -> StaticBody3D:
 	return fixed
 
 
+# hot-script: rules built once per toy. Per-tick work here: WRITE IT IN RUST.
 static func _shape(owner_body: CollisionObject3D, shape: Shape3D, at: Transform3D = Transform3D.IDENTITY) -> CollisionShape3D:
 	var node := CollisionShape3D.new()
 	node.shape = shape
