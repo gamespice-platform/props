@@ -134,19 +134,12 @@ func break_now(instance_id: int, by: StringName = &"") -> GSResult:
 ## What a refusal of the native's means, in words. Only a refused call comes here.
 # hot-script: hook the native prop step does this itself; the script is for an override or a single event. Per-tick work here: WRITE IT IN RUST.
 func _refused(why: int, instance_id: int, verb: String) -> GSResult:
-	match why:
-		-1:
-			return GSResult.fail(GSError.CODE_FORBIDDEN, "Only an authoritative prop-damage node may %s a prop." % verb)
-		-2:
-			return GSResult.fail(GSError.CODE_INVALID, "Damage must be positive.")
-		-3:
-			return GSResult.fail(GSError.CODE_STATE, "No spawner.")
-		-4:
-			return GSResult.fail(GSError.CODE_INVALID, "No such prop.", str(instance_id))
-	var name_of := _spawner.get_prop(instance_id).def.name_or_id()
-	if why == -5:
-		return GSResult.fail(GSError.CODE_UNSUPPORTED, "That prop cannot be broken.", name_of)
-	return GSResult.fail(GSError.CODE_FORBIDDEN, "Its owner has protected it.", name_of)
+	if _native_props == null:
+		return GSResult.fail(GSError.CODE_STATE, "No spawner.")
+
+	var said: PackedStringArray = _native_props.refusal(self, why, instance_id, verb)
+
+	return GSResult.fail(said[0], said[1], said[2])
 
 
 ## Report a collision against a prop at [param speed] m/s, breaking it if that is enough.
