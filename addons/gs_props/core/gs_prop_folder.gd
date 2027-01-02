@@ -36,8 +36,8 @@ extends RefCounted
 ## (a [code]..[/code] anywhere in a path is a problem, not a model), and an id is the file's
 ## name reduced to lower-case letters, digits and underscores, so what a client may ask
 ## for is always an id the server's own catalogue holds, never a path. A model over
-## [constant MAX_BYTES], or a thousand models in one folder, is a problem line and not a
-## frozen server. One bad file never condemns the folder: each problem is listed and the
+## [constant MAX_BYTES], a model naming a file outside the folder, a value of the wrong
+## type, or a thousand models in one folder, is a problem line and not a frozen server. One bad file never condemns the folder: each problem is listed and the
 ## rest load.
 ##
 ## [b]The result is a [GSPropDef][/b] whose [member GSPropDef.scene_path] is the game's own
@@ -55,7 +55,8 @@ const MODEL_EXTENSIONS: Array[String] = ["glb", "gltf"]
 ## How deep a folder is searched. Three is a category, a subcategory and a pack's own folder.
 const MAX_DEPTH := 3
 
-## Largest model file taken from a loose folder, and most models taken from one folder.
+## Largest model taken from a loose folder (the file and the buffers and images it
+## names beside it, together), and most models taken from one folder.
 const MAX_BYTES := 16 * 1024 * 1024
 const MAX_MODELS := 600
 
@@ -165,19 +166,14 @@ static func _make_def(
 	if catalogue.has(id) and not bool(options.get("overwrite", false)):
 		return GSResult.fail(GSError.CODE_INVALID, "The id is taken, rename the file or give an \"id\".", String(id))
 
+	var typed := _check_types(merged)
+	if not typed.ok:
+		return typed
+
 	if not (path.begins_with("res://") or path.begins_with("uid://")):
-		var handle := FileAccess.open(path, FileAccess.READ)
-
-		if handle == null:
-			return GSResult.fail(GSError.CODE_IO, "The model cannot be opened.", path)
-
-		var length := handle.get_length()
-		handle.close()
-
-		if length > MAX_BYTES:
-			return GSResult.fail(
-				GSError.CODE_INVALID, "The model file is over %d MB." % (MAX_BYTES / 1048576), path
-			)
+		var sized := _check_size(dir, path)
+		if not sized.ok:
+			return sized
 
 	var shape_name := str(merged.get("shape", "convex")).to_lower()
 	if not (shape_name in ["convex", "box", "sphere", "cylinder"]):
@@ -247,6 +243,95 @@ static func _make_def(
 
 	var valid := def.validate()
 	return GSResult.success(def) if valid.ok else valid
+
+
+## Refuses a value a conversion below would stop the script on.
+static func _check_types(entry: Dictionary) -> GSResult:
+	for key: String in ["scale", "size_m", "mass", "density", "cost", "max_health"]:
+		if entry.has(key) and not _is_number(entry[key]):
+			return GSResult.fail(GSError.CODE_INVALID, "\"%s\" must be a number." % key)
+
+	for key: String in ["can_grab", "can_freeze"]:
+		if entry.has(key) and not (entry[key] is bool or _is_number(entry[key])):
+			return GSResult.fail(GSError.CODE_INVALID, "\"%s\" must be true or false." % key)
+
+	var baked: Variant = entry.get("extent")
+	if baked is Array:
+		for side: Variant in baked as Array:
+			if not _is_number(side):
+				return GSResult.fail(GSError.CODE_INVALID, "\"extent\" must hold numbers.")
+
+	return GSResult.success()
+
+
+static func _is_number(value: Variant) -> bool:
+	return value is float or value is int
+
+
+## The model and every file it names, against [constant MAX_BYTES].
+static func _check_size(dir: String, path: String) -> GSResult:
+	var handle := FileAccess.open(path, FileAccess.READ)
+
+	if handle == null:
+		return GSResult.fail(GSError.CODE_IO, "The model cannot be opened.", path)
+
+	var total := handle.get_length()
+	var text := ""
+
+	if total <= MAX_BYTES:
+		if path.get_extension().to_lower() == "gltf":
+			text = handle.get_as_text()
+		elif handle.get_32() == 0x46546C67:  # "glTF": the JSON is the first chunk.
+			handle.seek(12)
+			var length := mini(handle.get_32(), total)
+			handle.seek(20)
+			text = handle.get_buffer(length).get_string_from_utf8()
+
+	handle.close()
+
+	var parser := JSON.new()
+	var root := dir.simplify_path().trim_suffix("/") + "/"
+	var seen: Dictionary = {}
+
+	if text != "" and parser.parse(text) == OK and parser.data is Dictionary:
+		for list: String in ["buffers", "images"]:
+			var rows: Variant = (parser.data as Dictionary).get(list)
+
+			if not (rows is Array):
+				continue
+
+			for row: Variant in rows as Array:
+				if not (row is Dictionary):
+					continue
+
+				var uri := str((row as Dictionary).get("uri", ""))
+
+				if uri == "" or uri.begins_with("data:"):
+					continue
+
+				var named := path.get_base_dir().path_join(uri.uri_decode()).simplify_path()
+
+				if not named.begins_with(root):
+					return GSResult.fail(
+						GSError.CODE_INVALID, "The model names a file outside its folder.", uri
+					)
+
+				if seen.has(named):
+					continue
+
+				seen[named] = true
+				var other := FileAccess.open(named, FileAccess.READ)
+
+				if other != null:
+					total += other.get_length()
+					other.close()
+
+	if total > MAX_BYTES:
+		return GSResult.fail(
+			GSError.CODE_INVALID, "The model is over %d MB." % (MAX_BYTES / 1048576), path
+		)
+
+	return GSResult.success()
 
 
 static func _credit(pack_credit: Dictionary, entry: Dictionary) -> Dictionary:

@@ -438,6 +438,8 @@ func _test_gravgun_punts() -> void:
 	_check(not gun.is_carrying(), "and lets go of it")
 	_check(light_speed < -1.0, "and sends it away along the aim", "%.1f m/s" % light_speed)
 
+	await _check_gravgun_cooldown(gun, crate, origin, aim)
+
 	# A punt is an impulse, so a heavy prop goes less far than a light one — which
 	# is what makes the tool feel like it has weight, and is free because the solver
 	# already divides by the mass.
@@ -471,6 +473,22 @@ func _test_gravgun_punts() -> void:
 	_check_gravgun_refuses_frozen(spawner)
 	spawner.queue_free()
 	_done()
+
+
+## A punt that moves a prop is followed by a wait.
+func _check_gravgun_cooldown(
+	gun: GSGravGun, crate: GSPropInstance, origin: Vector3, aim: Vector3
+) -> void:
+	gun.carried = crate
+	_check(gun.punt(null, origin, aim) == null, "a second punt inside the cooldown is refused")
+	_check(gun.carried == crate, "and keeps hold of what it carries")
+	gun.carried = null
+
+	for _i in range(ceili(gun.punt_cooldown * Engine.physics_ticks_per_second)):
+		await get_tree().physics_frame
+
+	gun.carried = crate
+	_check(gun.punt(null, origin, aim) == crate, "and punts again once the cooldown is over")
 
 
 ## A frozen prop is refused rather than quietly thawed, or a build comes apart piece by piece.
