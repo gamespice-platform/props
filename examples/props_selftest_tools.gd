@@ -438,6 +438,17 @@ func _test_gravgun_punts() -> void:
 	_check(not gun.is_carrying(), "and lets go of it")
 	_check(light_speed < -1.0, "and sends it away along the aim", "%.1f m/s" % light_speed)
 
+	gun.carried = crate
+	_check(gun.punt(null, origin, aim) == null, "a second punt inside the cooldown is refused")
+	_check(gun.carried == crate, "and keeps hold of what it carries")
+	gun.carried = null
+
+	for _i in range(ceili(gun.punt_cooldown * Engine.physics_ticks_per_second)):
+		await get_tree().physics_frame
+
+	gun.carried = crate
+	_check(gun.punt(null, origin, aim) == crate, "and punts again once the cooldown is over")
+
 	# A punt is an impulse, so a heavy prop goes less far than a light one — which
 	# is what makes the tool feel like it has weight, and is free because the solver
 	# already divides by the mass.

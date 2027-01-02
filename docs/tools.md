@@ -32,7 +32,7 @@ Teleporting a rigid body to a target transform each tick is the obvious implemen
 
 A physics gun is a building tool: arbitrary distance, free rotation, freezing, and a deliberately soft spring so a piece can be placed precisely. A gravity gun is a weapon and a toy: one fixed carrying position, a stiff hold so the prop tracks the crosshair, and a punt. Shipping one and calling it both gives a building tool that cannot throw and a weapon that cannot build.
 
-A punt is an **impulse**, not a velocity, so a heavy prop goes less far than a light one, which is what makes the tool feel like it has weight, and is free because the solver already divides by the mass.
+A punt is an **impulse**, not a velocity, so a heavy prop goes less far than a light one, which is what makes the tool feel like it has weight, and is free because the solver already divides by the mass. A punt that moves a prop waits `punt_cooldown` seconds (0.5; 0 is no wait) before the next.
 
 A frozen prop is **refused** by the gravity gun rather than thawed. The physics gun unfreezes what it grabs, because freezing is its own tool and unfreezing is the obvious undo; a gravity gun that quietly unfroze somebody's build would take a tower apart one piece at a time.
 

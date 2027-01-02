@@ -10,7 +10,7 @@
 - `visual(path, scale, offset)` is a fresh copy for a body to carry. The scale goes on a holder node above the meshes, never on the body (a scaled `RigidBody3D` has a physics scale the solver does not apply to its mass).
 - Results are cached per path, scale and shape (`clear_cache()` empties it).
 - `repair_textures` gives a material that lost its texture the `Textures/colormap.png` beside the model, which is the delivery trap every vendored kit meets: inside a mounted pack the texture path the importer recorded does not exist.
-- A model that measures under 4 cm or over 40 m is refused (`size_ok`), and so is a file over 16 MB.
+- A model that measures under 4 cm or over 40 m is refused (`size_ok`), and so is a model over 16 MB (the file plus the buffers and images it names), one naming a file outside its folder, or a sidecar value of the wrong type.
 
 ## GSPropFolder
 

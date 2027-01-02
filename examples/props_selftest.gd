@@ -159,6 +159,32 @@ func _test_prop_folder() -> void:
 	_check(not GSPropModel.measure(dir + "/missing.glb", 1.0).ok, "a missing model is an error, not a null")
 	_check(GSPropFolder.sanitize_id("../../a/B c") == "a_b_c", "an id never carries a path")
 
+	var bad := "user://props_selftest_folder_bad"
+	DirAccess.make_dir_recursive_absolute(bad)
+	var files := {
+		"typed.gltf": '{"asset": {"version": "2.0"}}',
+		"typed.json": '{"scale": [1], "extent": [1, 1, 1]}',
+		"outside.gltf": '{"asset": {"version": "2.0"}, "buffers": [{"uri": "../x.bin"}]}',
+		"heavy.gltf": '{"asset": {"version": "2.0"}, "buffers": [{"uri": "heavy.bin"}]}',
+	}
+	for name: String in files:
+		var out := FileAccess.open(bad.path_join(name), FileAccess.WRITE)
+		out.store_string(files[name])
+		out.close()
+	var bulk := FileAccess.open(bad + "/heavy.bin", FileAccess.WRITE)
+	bulk.resize(GSPropFolder.MAX_BYTES + 1)
+	bulk.close()
+
+	var refused := GSPropFolder.load_into(
+		GSPropCatalogue.new(), bad, "res://x.tscn", {"measure": false}
+	).value as Dictionary
+	var why := "\n".join(refused["problems"] as PackedStringArray)
+	_check((refused["added"] as PackedStringArray).is_empty(), "no bad model is added", why)
+	_check(why.contains("typed: \"scale\" must be a number"), "a value of the wrong type is a problem line", why)
+	_check(why.contains("outside: The model names a file outside"), "a model cannot name a file outside its folder", why)
+	_check(why.contains("heavy: The model is over"), "the files a model names count toward its size", why)
+	DirAccess.remove_absolute(bad + "/heavy.bin")
+
 	_done()
 
 

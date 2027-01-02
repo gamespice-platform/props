@@ -38,8 +38,14 @@ var punt_range: float = 14.0
 ## Impulse applied to a prop punted at range, as a fraction of [member punt_impulse].
 var punt_at_range_scale: float = 0.6
 
+## Seconds between one punt that moves a prop and the next, in physics time.
+## 0 is no wait.
+var punt_cooldown: float = 0.5
+
 ## The prop being carried, or null.
 var carried: GSPropInstance = null
+
+var _punt_ready_frame: int = 0
 
 
 ## Pulls in whatever the tool is pointing at.
@@ -111,13 +117,17 @@ func carry(origin: Vector3, direction: Vector3, delta: float) -> void:
 
 ## Punts what is carried, or what is in range if nothing is.
 ##
-## Returns the prop that was punted, or null.
+## Returns the prop that was punted, or null. Null too inside [member punt_cooldown],
+## when what is carried stays carried.
 func punt(
 	space: Variant,
 	origin: Vector3,
 	direction: Vector3,
 	can_touch_others: bool = true
 ) -> GSPropInstance:
+	if Engine.get_physics_frames() < _punt_ready_frame:
+		return null
+
 	var aim := direction.normalized()
 
 	if carried != null:
@@ -128,6 +138,7 @@ func punt(
 
 			if body != null:
 				body.apply_central_impulse(aim * punt_impulse)
+				_start_punt_cooldown()
 
 		return prop
 
@@ -155,8 +166,15 @@ func punt(
 	target_body.apply_central_impulse(
 		aim * punt_impulse * punt_at_range_scale
 	)
+	_start_punt_cooldown()
 
 	return found
+
+
+func _start_punt_cooldown() -> void:
+	_punt_ready_frame = (
+		Engine.get_physics_frames() + ceili(punt_cooldown * Engine.physics_ticks_per_second)
+	)
 
 
 ## Puts down what is carried, keeping whatever velocity it has.
